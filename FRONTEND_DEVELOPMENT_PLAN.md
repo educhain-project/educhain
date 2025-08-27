@@ -1,7 +1,7 @@
 # Frontend Development Plan for Educhain
 
 ## Overview
-This document outlines the detailed development plan for the Educhain frontend application. The frontend will be built using React + Vite with TypeScript, focusing on role-based access and wallet integration.
+This document outlines the detailed development plan for the Educhain frontend application. The frontend will be built using Next.js 15 with TypeScript, focusing on role-based access and wallet integration.
 
 ## Progress Tracking
 - [ ] Phase 1: Core Setup & Infrastructure (Tasks 1-3)
@@ -19,15 +19,15 @@ This document outlines the detailed development plan for the Educhain frontend a
 
 ## Phase 1: Core Setup & Infrastructure
 
-### ✅ Task 1: Initialize Vite React project
+### ✅ Task 1: Initialize Next.js project
 - [ ] Create `frontend/` folder
-- [ ] Run `npm create vite@latest . -- --template react-ts`
-- [ ] Configure `vite.config.ts` with path aliases
+- [ ] Run `npx create-next-app@latest . --typescript --tailwind --eslint --app --src-dir`
+- [ ] Configure `next.config.js` with path aliases
 - [ ] Setup basic folder structure:
   ```
   src/
   ├── components/
-  ├── pages/
+  ├── app/
   ├── hooks/
   ├── utils/
   ├── types/
@@ -39,14 +39,14 @@ This document outlines the detailed development plan for the Educhain frontend a
 - [ ] Install ShadCN UI: `npx shadcn-ui@latest init`
 - [ ] Install wagmi stack: `wagmi`, `viem@2.x`, `@tanstack/react-query`
 - [ ] Install ConnectKit: `connectkit`
-- [ ] Install utilities: `papa-parse`, `jspdf`, `react-router-dom`
+- [ ] Install utilities: `papa-parse`, `jspdf`
 - [ ] Install types: `@types/papa-parse`, etc.
 - [ ] Configure TailwindCSS and ShadCN components
 
 ### ✅ Task 3: Project structure and routing setup
 - [ ] Create TypeScript interfaces in `types/`
-- [ ] Setup React Router with route configuration
-- [ ] Create base layout structure
+- [ ] Setup Next.js App Router with route structure
+- [ ] Create base layout components
 - [ ] Configure path aliases in `tsconfig.json`
 
 ---
@@ -55,7 +55,7 @@ This document outlines the detailed development plan for the Educhain frontend a
 
 ### ✅ Task 4: ConnectKit wallet integration
 - [ ] Configure wagmi with Base Sepolia testnet
-- [ ] Setup ConnectKit providers in `App.tsx`
+- [ ] Setup ConnectKit providers in root layout
 - [ ] Create custom wallet connection components
 - [ ] Add wallet state management hooks
 - [ ] Test MetaMask connection
@@ -77,7 +77,7 @@ This document outlines the detailed development plan for the Educhain frontend a
 ### ✅ Task 6: Role-based routing system
 - [ ] Create `useUserRole()` hook to determine role from wallet address
 - [ ] Create mock role assignments for testing
-- [ ] Setup route guards and protected routes
+- [ ] Setup route guards using Next.js middleware
 - [ ] Create navigation logic:
   - Admin → Admin dashboard
   - Institution → Institution dashboard
