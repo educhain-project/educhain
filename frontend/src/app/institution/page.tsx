@@ -1,9 +1,9 @@
-import { Metadata } from 'next';
+import { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Institution Dashboard - Educhain',
   description: 'Issue and manage academic credentials',
-};
+}
 
 export default function InstitutionPage() {
   return (
@@ -31,14 +31,18 @@ export default function InstitutionPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-4 border rounded-lg hover:shadow-sm transition-shadow">
             <h3 className="font-medium mb-2">Issue Single Credential</h3>
-            <p className="text-sm text-gray-600 mb-3">Create a credential for an individual student</p>
+            <p className="text-sm text-gray-600 mb-3">
+              Create a credential for an individual student
+            </p>
             <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">
               Start Issuing →
             </button>
           </div>
           <div className="p-4 border rounded-lg hover:shadow-sm transition-shadow">
             <h3 className="font-medium mb-2">Batch Issue Credentials</h3>
-            <p className="text-sm text-gray-600 mb-3">Upload CSV to issue multiple credentials</p>
+            <p className="text-sm text-gray-600 mb-3">
+              Upload CSV to issue multiple credentials
+            </p>
             <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">
               Upload CSV →
             </button>
@@ -46,5 +50,5 @@ export default function InstitutionPage() {
         </div>
       </div>
     </div>
-  );
+  )
 }

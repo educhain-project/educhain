@@ -1,9 +1,9 @@
-import { Metadata } from 'next';
+import { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Admin Dashboard - Educhain',
   description: 'Manage institution registrations and system oversight',
-};
+}
 
 export default function AdminPage() {
   return (
@@ -27,8 +27,10 @@ export default function AdminPage() {
         </div>
       </div>
       <div className="mt-8">
-        <p className="text-gray-600">Admin dashboard functionality coming soon...</p>
+        <p className="text-gray-600">
+          Admin dashboard functionality coming soon...
+        </p>
       </div>
     </div>
-  );
+  )
 }

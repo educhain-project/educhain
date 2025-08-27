@@ -1,27 +1,28 @@
-import type { Metadata } from "next";
-import "./globals.css";
-import { Header, Footer } from "@/components/layout";
+import type { Metadata } from 'next'
+import './globals.css'
+import { Header, Footer } from '@/components/layout'
 
 export const metadata: Metadata = {
-  title: "Educhain - Decentralized Academic Credential Verification",
+  title: 'Educhain - Decentralized Academic Credential Verification',
   description:
-    "Blockchain-based system for issuing, managing, and verifying academic credentials",
-};
+    'Blockchain-based system for issuing, managing, and verifying academic credentials',
+}
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode;
+  children: React.ReactNode
 }>) {
   return (
     <html lang="en" suppressHydrationWarning={true}>
-      <body className="antialiased min-h-screen flex flex-col" suppressHydrationWarning={true}>
+      <body
+        className="antialiased min-h-screen flex flex-col"
+        suppressHydrationWarning={true}
+      >
         <Header />
-        <main className="flex-1">
-          {children}
-        </main>
+        <main className="flex-1">{children}</main>
         <Footer />
       </body>
     </html>
-  );
+  )
 }

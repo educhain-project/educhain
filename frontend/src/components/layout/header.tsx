@@ -1,17 +1,17 @@
-'use client';
+'use client'
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { cn } from '@/lib/utils';
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { cn } from '@/lib/utils'
 
 const navigation = [
   { name: 'Home', href: '/' },
   { name: 'Verify', href: '/verify' },
   { name: 'Register', href: '/register' },
-];
+]
 
 export function Header() {
-  const pathname = usePathname();
+  const pathname = usePathname()
 
   return (
     <header className="bg-white shadow-sm border-b">
@@ -50,5 +50,5 @@ export function Header() {
         </div>
       </div>
     </header>
-  );
+  )
 }

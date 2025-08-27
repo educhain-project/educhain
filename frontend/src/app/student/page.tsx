@@ -1,9 +1,9 @@
-import { Metadata } from 'next';
+import { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Student Dashboard - Educhain',
   description: 'View and manage your academic credentials',
-};
+}
 
 export default function StudentPage() {
   return (
@@ -26,16 +26,20 @@ export default function StudentPage() {
           <p className="text-sm text-gray-600">This month</p>
         </div>
       </div>
-      
+
       <div className="mt-8">
         <h2 className="text-xl font-semibold mb-4">Your Credentials</h2>
         <div className="space-y-4">
           <div className="bg-white p-6 rounded-lg shadow-sm border">
             <div className="flex justify-between items-start">
               <div>
-                <h3 className="font-semibold text-lg">Bachelor of Computer Science</h3>
+                <h3 className="font-semibold text-lg">
+                  Bachelor of Computer Science
+                </h3>
                 <p className="text-gray-600">RMIT University</p>
-                <p className="text-sm text-gray-500 mt-1">Issued: June 15, 2024</p>
+                <p className="text-sm text-gray-500 mt-1">
+                  Issued: June 15, 2024
+                </p>
               </div>
               <div className="flex space-x-2">
                 <button className="px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
@@ -60,9 +64,13 @@ export default function StudentPage() {
           <div className="bg-white p-6 rounded-lg shadow-sm border">
             <div className="flex justify-between items-start">
               <div>
-                <h3 className="font-semibold text-lg">Certificate in Web Development</h3>
+                <h3 className="font-semibold text-lg">
+                  Certificate in Web Development
+                </h3>
                 <p className="text-gray-600">Tech Academy</p>
-                <p className="text-sm text-gray-500 mt-1">Issued: March 10, 2024</p>
+                <p className="text-sm text-gray-500 mt-1">
+                  Issued: March 10, 2024
+                </p>
               </div>
               <div className="flex space-x-2">
                 <button className="px-3 py-1 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
@@ -80,11 +88,13 @@ export default function StudentPage() {
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                 Valid
               </span>
-              <span className="text-sm text-gray-500">Grade: High Distinction</span>
+              <span className="text-sm text-gray-500">
+                Grade: High Distinction
+              </span>
             </div>
           </div>
         </div>
       </div>
     </div>
-  );
+  )
 }
