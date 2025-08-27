@@ -3,21 +3,72 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
-
-const navigation = [
-  { name: 'Home', href: '/' },
-  { name: 'Verify', href: '/verify' },
-  { name: 'Register', href: '/register' },
-]
+import { ConnectButton } from '@/components/wallet'
+import { useUserRole } from '@/hooks/use-user-role'
 
 export function Header() {
   const pathname = usePathname()
+  const { userRole, isConnected, dashboardRoute } = useUserRole()
+
+  // Check if we're on a role-specific page
+  const isOnRoleSpecificPage = () => {
+    const roleSpecificRoutes = ['/admin', '/institution', '/student']
+    return roleSpecificRoutes.some(route => pathname.startsWith(route))
+  }
+
+  // Define navigation based on user role
+  const getNavigation = () => {
+    // Hide navigation items when on role-specific pages
+    if (isOnRoleSpecificPage()) {
+      return []
+    }
+
+    if (!isConnected) {
+      return [
+        { name: 'Home', href: '/' },
+        { name: 'Verify', href: '/verify' },
+        { name: 'Register', href: '/register' },
+      ]
+    }
+
+    switch (userRole) {
+      case 'admin':
+        return [
+          { name: 'Dashboard', href: '/admin' },
+          { name: 'Institutions', href: '/admin/institutions' },
+          { name: 'Verify', href: '/verify' },
+        ]
+      case 'institution':
+        return [
+          { name: 'Dashboard', href: '/institution' },
+          { name: 'Issue Credential', href: '/institution/issue' },
+          { name: 'My Credentials', href: '/institution/credentials' },
+          { name: 'Verify', href: '/verify' },
+        ]
+      case 'student':
+        return [
+          { name: 'My Credentials', href: '/student' },
+          { name: 'Verify', href: '/verify' },
+        ]
+      default: // guest
+        return [
+          { name: 'Home', href: '/' },
+          { name: 'Verify', href: '/verify' },
+          { name: 'Register', href: '/register' },
+        ]
+    }
+  }
+
+  const navigation = getNavigation()
+  
+  // Logo should redirect to user's dashboard if connected with a role, otherwise home
+  const logoHref = isConnected && userRole !== 'guest' ? dashboardRoute : '/'
 
   return (
     <header className="bg-white shadow-sm border-b">
       <div className="container mx-auto px-4">
         <div className="flex justify-between items-center h-16">
-          <Link href="/" className="flex items-center space-x-2">
+          <Link href={logoHref} className="flex items-center space-x-2">
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
               <span className="text-white font-bold text-sm">E</span>
             </div>
@@ -42,10 +93,7 @@ export function Header() {
           </nav>
 
           <div className="flex items-center space-x-3">
-            {/* Placeholder for wallet connection */}
-            <button className="bg-blue-600 text-white px-4 py-2 text-sm font-medium rounded-md hover:bg-blue-700 transition-colors">
-              Connect Wallet
-            </button>
+            <ConnectButton size="default" />
           </div>
         </div>
       </div>

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { Header, Footer } from '@/components/layout'
+import { Providers } from '@/components/providers'
+import { RouteGuard } from '@/components/navigation/route-guard'
 
 export const metadata: Metadata = {
   title: 'Educhain - Decentralized Academic Credential Verification',
@@ -19,9 +21,13 @@ export default function RootLayout({
         className="antialiased min-h-screen flex flex-col"
         suppressHydrationWarning={true}
       >
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <Providers>
+          <RouteGuard>
+            <Header />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </RouteGuard>
+        </Providers>
       </body>
     </html>
   )

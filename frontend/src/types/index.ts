@@ -1,0 +1,47 @@
+// Essential types for the Educhain application
+
+export type UserRole = 'admin' | 'institution' | 'student' | 'guest'
+
+export type WalletAddress = `0x${string}`
+
+export interface User {
+  address: WalletAddress
+  role: UserRole
+  isConnected: boolean
+}
+
+export type InstitutionStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
+
+export interface Institution {
+  id: string
+  name: string
+  email: string
+  website: string
+  walletAddress: WalletAddress
+  status: InstitutionStatus
+  submittedDate: Date
+  approvedDate?: Date
+  documentUrl?: string
+  description?: string
+}
+
+export type CredentialStatus = 'issued' | 'revoked' | 'expired'
+
+export interface Credential {
+  id: string
+  studentName: string
+  studentAddress: WalletAddress
+  credentialName: string
+  credentialDetails: string
+  credentialType: string
+  institutionId: string
+  institutionName: string
+  issueDate: Date
+  expiryDate?: Date
+  status: CredentialStatus
+  documentUrl?: string
+  ipfsHash?: string
+  verificationUrl?: string
+  grade?: string
+  credits?: number
+}
