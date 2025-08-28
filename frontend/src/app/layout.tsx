@@ -3,6 +3,7 @@ import './globals.css'
 import { Header, Footer } from '@/components/layout'
 import { Providers } from '@/components/providers'
 import { RouteGuard } from '@/components/navigation/route-guard'
+import { Toaster } from '@/components/ui/sonner'
 
 export const metadata: Metadata = {
   title: 'Educhain - Decentralized Academic Credential Verification',
@@ -27,6 +28,7 @@ export default function RootLayout({
             <main className="flex-1">{children}</main>
             <Footer />
           </RouteGuard>
+          <Toaster />
         </Providers>
       </body>
     </html>

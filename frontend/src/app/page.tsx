@@ -1,9 +1,14 @@
+'use client'
+
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ConnectButton } from '@/components/wallet'
 import { RoleRedirect } from '@/components/navigation/role-redirect'
+import { useUserRole } from '@/hooks/use-user-role'
 
 export default function Home() {
+  const { isConnected } = useUserRole()
+
   return (
     <RoleRedirect>
       <div className="min-h-[calc(100vh-140px)] bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center">
@@ -21,12 +26,14 @@ export default function Home() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <div className="group">
-                <ConnectButton
-                  size="lg"
-                  className="w-full sm:w-auto text-lg px-8 py-4 h-auto shadow-lg hover:shadow-xl transition-all duration-300 group-hover:scale-105"
-                />
-              </div>
+              {!isConnected && (
+                <div className="group">
+                  <ConnectButton
+                    size="lg"
+                    className="w-full sm:w-auto text-lg px-8 py-4 h-auto shadow-lg hover:shadow-xl transition-all duration-300 group-hover:scale-105"
+                  />
+                </div>
+              )}
               <Link href="/verify" className="group">
                 <Button
                   size="lg"
