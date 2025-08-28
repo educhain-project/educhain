@@ -1,7 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -15,7 +21,7 @@ export default function VerifyPage() {
 
   const validateLink = (link: string) => {
     let error = ''
-    
+
     if (!link.trim()) {
       error = 'Verification link is required'
     } else if (!link.startsWith('http://') && !link.startsWith('https://')) {
@@ -27,7 +33,7 @@ export default function VerifyPage() {
         error = 'Please enter a valid URL'
       }
     }
-    
+
     setLinkError(error)
     return error === ''
   }
@@ -43,27 +49,28 @@ export default function VerifyPage() {
 
   const handleVerifyCredential = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!isLinkFormValid()) return
 
     setIsVerifying(true)
-    
+
     try {
-      await new Promise(resolve => setTimeout(resolve, 2000))
-      
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+
       // 85% success rate simulation
       if (Math.random() > 0.15) {
         toast.success('Credential verified successfully!', {
-          description: 'This credential is authentic and valid'
+          description: 'This credential is authentic and valid',
         })
       } else {
         toast.error('Credential verification failed', {
-          description: 'This credential could not be verified or may be invalid'
+          description:
+            'This credential could not be verified or may be invalid',
         })
       }
     } catch {
       toast.error('Verification failed', {
-        description: 'Please try again later'
+        description: 'Please try again later',
       })
     } finally {
       setIsVerifying(false)
@@ -75,7 +82,8 @@ export default function VerifyPage() {
       <div>
         <h1 className="text-3xl font-bold">Verify Credentials</h1>
         <p className="text-muted-foreground">
-          Enter credential information to verify authenticity. No wallet connection required.
+          Enter credential information to verify authenticity. No wallet
+          connection required.
         </p>
       </div>
 
@@ -100,17 +108,17 @@ export default function VerifyPage() {
                 value={verificationLink}
                 onChange={(e) => handleLinkChange(e.target.value)}
                 disabled={isVerifying}
-                className={linkError ? 'border-red-500 focus-visible:ring-red-500' : ''}
+                className={
+                  linkError ? 'border-red-500 focus-visible:ring-red-500' : ''
+                }
               />
-              {linkError && (
-                <p className="text-sm text-red-600">{linkError}</p>
-              )}
+              {linkError && <p className="text-sm text-red-600">{linkError}</p>}
               <p className="text-sm text-muted-foreground">
                 Paste the verification link shared by the credential holder
               </p>
             </div>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               className="w-full"
               disabled={isVerifying || !isLinkFormValid()}
             >
@@ -133,7 +141,8 @@ export default function VerifyPage() {
         <CardContent>
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Need to verify multiple credentials? Upload a CSV file with candidate information.
+              Need to verify multiple credentials? Upload a CSV file with
+              candidate information.
             </p>
             <div className="border-2 border-dashed border-muted rounded-lg p-8 text-center opacity-50">
               <FileUpIcon className="mx-auto h-12 w-12 text-muted-foreground" />
