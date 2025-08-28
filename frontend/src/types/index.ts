@@ -10,7 +10,11 @@ export interface User {
   isConnected: boolean
 }
 
-export type InstitutionStatus = 'pending' | 'approved' | 'rejected' | 'suspended'
+export type InstitutionStatus =
+  | 'pending'
+  | 'approved'
+  | 'rejected'
+  | 'suspended'
 
 export interface Institution {
   id: string
@@ -54,7 +58,8 @@ export interface InstitutionRegistrationData {
   walletAddress: WalletAddress
 }
 
-export interface InstitutionRegistrationRequest extends InstitutionRegistrationData {
+export interface InstitutionRegistrationRequest
+  extends InstitutionRegistrationData {
   id: string
   submittedDate: Date
   status: InstitutionStatus

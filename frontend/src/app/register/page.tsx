@@ -8,7 +8,14 @@ import { useUserRole } from '@/hooks/use-user-role'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form'
 import type { InstitutionRegistrationData } from '@/types'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
@@ -67,7 +74,9 @@ export default function RegisterPage() {
     toast.success('File selected successfully')
   }
 
-  const handleFileInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileInputChange = (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const file = event.target.files?.[0]
     if (file) {
       handleFileSelect(file)
@@ -123,7 +132,7 @@ export default function RegisterPage() {
       }
 
       // Mock submission delay
-      await new Promise(resolve => setTimeout(resolve, 2000))
+      await new Promise((resolve) => setTimeout(resolve, 2000))
 
       // Success feedback
       toast.success('Registration submitted successfully!', {
@@ -137,7 +146,6 @@ export default function RegisterPage() {
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
       }
-
     } catch {
       toast.error('Failed to submit registration', {
         description: 'Please try again later',
@@ -222,8 +230,8 @@ export default function RegisterPage() {
                     isDragOver
                       ? 'border-blue-400 bg-blue-50'
                       : selectedFile
-                      ? 'border-green-300 bg-green-50'
-                      : 'border-gray-300'
+                        ? 'border-green-300 bg-green-50'
+                        : 'border-gray-300'
                   }`}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
@@ -236,7 +244,7 @@ export default function RegisterPage() {
                     onChange={handleFileInputChange}
                     className="hidden"
                   />
-                  
+
                   {selectedFile ? (
                     <div className="space-y-2">
                       <svg
@@ -325,8 +333,8 @@ export default function RegisterPage() {
                       </h3>
                       <div className="mt-2 text-sm text-red-700">
                         <p>
-                          Please connect your institutional wallet to submit this
-                          registration.
+                          Please connect your institutional wallet to submit
+                          this registration.
                         </p>
                       </div>
                     </div>

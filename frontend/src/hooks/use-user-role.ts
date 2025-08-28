@@ -10,27 +10,27 @@ export function useUserRole() {
 
   const userRole: UserRole = useMemo(() => {
     if (!isConnected || !address) return 'guest'
-    
+
     // Find user role from mock data
     const user = mockUsers.find(
       (u) => u.address.toLowerCase() === address.toLowerCase()
     )
-    
+
     return user?.role || 'guest'
   }, [address, isConnected])
 
   const isAdmin = userRole === 'admin'
-  const isInstitution = userRole === 'institution' 
+  const isInstitution = userRole === 'institution'
   const isStudent = userRole === 'student'
   const isGuest = userRole === 'guest'
 
   const canAccessRoute = (requiredRole?: UserRole | UserRole[]) => {
     if (!requiredRole) return true
-    
+
     if (Array.isArray(requiredRole)) {
       return requiredRole.includes(userRole)
     }
-    
+
     return userRole === requiredRole
   }
 

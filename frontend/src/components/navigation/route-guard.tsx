@@ -23,7 +23,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
 
     // Define public routes that role-specific users should not access
     const publicRoutes = ['/verify', '/register']
-    
+
     // Define role-specific users (not guest)
     const roleSpecificUsers = ['admin', 'institution', 'student']
 
@@ -45,21 +45,29 @@ export function RouteGuard({ children }: RouteGuardProps) {
     if (isConnected && roleSpecificUsers.includes(userRole)) {
       if (publicRoutes.includes(pathname)) {
         // Redirect to their appropriate dashboard
-        const dashboardRoute = userRole === 'admin' ? '/admin' : 
-                              userRole === 'institution' ? '/institution' : 
-                              '/student'
+        const dashboardRoute =
+          userRole === 'admin'
+            ? '/admin'
+            : userRole === 'institution'
+              ? '/institution'
+              : '/student'
         router.push(dashboardRoute)
         return
       }
     }
 
     // Handle logout - if user was on a role-specific page and disconnects
-    if (!isConnected && pathname !== '/' && pathname !== '/verify' && pathname !== '/register') {
+    if (
+      !isConnected &&
+      pathname !== '/' &&
+      pathname !== '/verify' &&
+      pathname !== '/register'
+    ) {
       // Check if current path is a role-specific route
-      const isRoleSpecificRoute = Object.keys(routePermissions).some(route =>
+      const isRoleSpecificRoute = Object.keys(routePermissions).some((route) =>
         pathname.startsWith(route)
       )
-      
+
       if (isRoleSpecificRoute) {
         router.push('/')
         return
