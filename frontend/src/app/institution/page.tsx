@@ -689,7 +689,8 @@ export default function InstitutionPage() {
                       size="sm"
                       onClick={downloadCsvTemplate}
                     >
-                      <DownloadIcon className="h-4 w-4" />
+                      <DownloadIcon className="h-4 w-4 mr-2" />
+                      Download Template
                     </Button>
                   </div>
 
