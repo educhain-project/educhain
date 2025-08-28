@@ -40,6 +40,7 @@ This document outlines the detailed development plan for the Educhain frontend a
 - [ ] Install wagmi stack: `wagmi`, `viem@2.x`, `@tanstack/react-query`
 - [ ] Install ConnectKit: `connectkit`
 - [ ] Install utilities: `papa-parse`, `jspdf`
+- [ ] Install IPFS: `@pinata/sdk` or `pinata-web3`
 - [ ] Install types: `@types/papa-parse`, etc.
 - [ ] Configure TailwindCSS and ShadCN components
 
@@ -349,20 +350,22 @@ This document outlines the detailed development plan for the Educhain frontend a
 - [ ] TypeScript interfaces for contract calls
 - [ ] Event listening setup
 
-### ✅ Task 26: Backend integration preparation
-**API client setup:**
-- [ ] Axios configuration
-- [ ] Base URL and headers setup
-- [ ] Request/response interceptors
+### ✅ Task 26: IPFS integration and utilities
+**Pinata IPFS client setup:**
+- [ ] Install Pinata SDK for client-side uploads
+- [ ] Configure environment variables (NEXT_PUBLIC_PINATA_JWT)
+- [ ] Create IPFS upload utility functions
 
 **IPFS upload functions:**
-- [ ] File upload to backend endpoint
-- [ ] Progress tracking
+- [ ] Direct client-side file upload to Pinata
+- [ ] Progress tracking for uploads
 - [ ] Error handling and retry logic
+- [ ] IPFS hash generation and storage
 
-**Mock API responses:**
-- [ ] Simulate backend responses
-- [ ] Development/testing data
+**File handling utilities:**
+- [ ] File validation and preprocessing
+- [ ] Image/document optimization before upload
+- [ ] IPFS URL generation and retrieval
 
 ---
 
@@ -426,9 +429,10 @@ For each phase, comprehensive mock data will be created:
 - **Mock credentials**: Sample academic credentials
 - **Mock institutions**: Universities and schools
 - **Mock verification links**: Shareable verification URLs
-- **API response mocks**: Simulate backend/contract responses
+- **Mock IPFS hashes**: Simulated document storage links
+- **Contract response mocks**: Simulate smart contract responses
 
-This allows complete frontend development and testing before integration with actual backend and smart contracts.
+This allows complete frontend development and testing before integration with actual smart contracts and IPFS storage.
 
 ---
 

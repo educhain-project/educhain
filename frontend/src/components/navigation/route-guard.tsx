@@ -21,6 +21,12 @@ export function RouteGuard({ children }: RouteGuardProps) {
       '/student': ['student'],
     }
 
+    // Define public routes that role-specific users should not access
+    const publicRoutes = ['/verify', '/register']
+    
+    // Define role-specific users (not guest)
+    const roleSpecificUsers = ['admin', 'institution', 'student']
+
     // Check if current path requires specific role
     const requiredRoles = Object.entries(routePermissions).find(([route]) =>
       pathname.startsWith(route)
@@ -31,6 +37,18 @@ export function RouteGuard({ children }: RouteGuardProps) {
       // If not connected or doesn't have required role, redirect to home
       if (!isConnected || !requiredRoles.includes(userRole)) {
         router.push('/')
+        return
+      }
+    }
+
+    // Restrict role-specific users from accessing public routes
+    if (isConnected && roleSpecificUsers.includes(userRole)) {
+      if (publicRoutes.includes(pathname)) {
+        // Redirect to their appropriate dashboard
+        const dashboardRoute = userRole === 'admin' ? '/admin' : 
+                              userRole === 'institution' ? '/institution' : 
+                              '/student'
+        router.push(dashboardRoute)
         return
       }
     }

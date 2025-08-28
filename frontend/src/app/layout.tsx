@@ -3,6 +3,7 @@ import './globals.css'
 import { Header, Footer } from '@/components/layout'
 import { Providers } from '@/components/providers'
 import { RouteGuard } from '@/components/navigation/route-guard'
+import { LoginToast } from '@/components/navigation/login-toast'
 import { Toaster } from '@/components/ui/sonner'
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function RootLayout({
       >
         <Providers>
           <RouteGuard>
+            <LoginToast />
             <Header />
             <main className="flex-1">{children}</main>
             <Footer />
