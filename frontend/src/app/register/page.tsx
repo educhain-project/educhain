@@ -41,6 +41,7 @@ type RegistrationFormData = z.infer<typeof registrationSchema>
 export default function RegisterPage() {
   const { isConnected, address } = useUserRole()
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [fileError, setFileError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDragOver, setIsDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -67,9 +68,11 @@ export default function RegisterPage() {
   const handleFileSelect = (file: File) => {
     const error = validateFile(file)
     if (error) {
-      toast.error(error)
+      setFileError(error)
+      setSelectedFile(null)
       return
     }
+    setFileError('')
     setSelectedFile(file)
     toast.success('File selected successfully')
   }
@@ -104,19 +107,24 @@ export default function RegisterPage() {
 
   const removeFile = () => {
     setSelectedFile(null)
+    setFileError('')
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
   }
 
+  const isFormValid = () => {
+    const formValid = form.formState.isValid
+    const hasFile = selectedFile !== null
+    const hasFileError = fileError !== ''
+    return formValid && hasFile && !hasFileError && isConnected
+  }
+
   const onSubmit = async (data: RegistrationFormData) => {
-    if (!isConnected || !address) {
-      toast.error('Please connect your wallet before submitting')
-      return
-    }
+    if (!isFormValid()) return
 
     if (!selectedFile) {
-      toast.error('Please upload a PDF document')
+      setFileError('Please upload a PDF document')
       return
     }
 
@@ -128,7 +136,7 @@ export default function RegisterPage() {
       const registrationData: InstitutionRegistrationData = {
         ...data,
         document: selectedFile,
-        walletAddress: address,
+        walletAddress: address!,
       }
 
       // Mock submission delay
@@ -143,6 +151,7 @@ export default function RegisterPage() {
       // Reset form
       form.reset()
       setSelectedFile(null)
+      setFileError('')
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
       }
@@ -227,11 +236,13 @@ export default function RegisterPage() {
                 <Label>Official Document</Label>
                 <div
                   className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-                    isDragOver
-                      ? 'border-blue-400 bg-blue-50'
-                      : selectedFile
-                        ? 'border-green-300 bg-green-50'
-                        : 'border-gray-300'
+                    fileError
+                      ? 'border-red-300 bg-red-50'
+                      : isDragOver
+                        ? 'border-blue-400 bg-blue-50'
+                        : selectedFile
+                          ? 'border-green-300 bg-green-50'
+                          : 'border-gray-300'
                   }`}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
@@ -305,6 +316,9 @@ export default function RegisterPage() {
                     </div>
                   )}
                 </div>
+                {fileError && (
+                  <p className="text-sm text-red-600">{fileError}</p>
+                )}
                 <p className="text-sm text-gray-500">
                   Upload official accreditation documents or institution
                   certificates
@@ -346,7 +360,7 @@ export default function RegisterPage() {
                 <Button
                   type="submit"
                   className="flex-1"
-                  disabled={!isConnected || isSubmitting}
+                  disabled={!isFormValid() || isSubmitting}
                 >
                   {isSubmitting ? 'Submitting...' : 'Submit Registration'}
                 </Button>

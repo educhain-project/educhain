@@ -1,81 +1,153 @@
-import { Metadata } from 'next'
+'use client'
 
-export const metadata: Metadata = {
-  title: 'Verify Credentials - Educhain',
-  description: 'Verify academic credentials for employers and institutions',
-}
+import { useState } from 'react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { FileUpIcon, SearchIcon } from 'lucide-react'
+import { toast } from 'sonner'
 
 export default function VerifyPage() {
+  const [verificationLink, setVerificationLink] = useState('')
+  const [linkError, setLinkError] = useState('')
+  const [isVerifying, setIsVerifying] = useState(false)
+
+  const validateLink = (link: string) => {
+    let error = ''
+    
+    if (!link.trim()) {
+      error = 'Verification link is required'
+    } else if (!link.startsWith('http://') && !link.startsWith('https://')) {
+      error = 'Link must start with http:// or https://'
+    } else {
+      try {
+        new URL(link)
+      } catch {
+        error = 'Please enter a valid URL'
+      }
+    }
+    
+    setLinkError(error)
+    return error === ''
+  }
+
+  const handleLinkChange = (value: string) => {
+    setVerificationLink(value)
+    validateLink(value)
+  }
+
+  const isLinkFormValid = () => {
+    return linkError === '' && verificationLink.trim() !== ''
+  }
+
+  const handleVerifyCredential = async (e: React.FormEvent) => {
+    e.preventDefault()
+    
+    if (!isLinkFormValid()) return
+
+    setIsVerifying(true)
+    
+    try {
+      await new Promise(resolve => setTimeout(resolve, 2000))
+      
+      // 85% success rate simulation
+      if (Math.random() > 0.15) {
+        toast.success('Credential verified successfully!', {
+          description: 'This credential is authentic and valid'
+        })
+      } else {
+        toast.error('Credential verification failed', {
+          description: 'This credential could not be verified or may be invalid'
+        })
+      }
+    } catch {
+      toast.error('Verification failed', {
+        description: 'Please try again later'
+      })
+    } finally {
+      setIsVerifying(false)
+    }
+  }
+
   return (
-    <div className="container mx-auto py-8">
-      <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">Verify Credentials</h1>
-        <p className="text-gray-600 mb-8">
-          Enter credential information to verify authenticity. No wallet
-          connection required.
+    <div className="container mx-auto py-6 space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">Verify Credentials</h1>
+        <p className="text-muted-foreground">
+          Enter credential information to verify authenticity. No wallet connection required.
         </p>
+      </div>
 
-        <div className="bg-white p-6 rounded-lg shadow-sm border">
-          <h2 className="text-lg font-semibold mb-4">Verification Methods</h2>
-
-          <div className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Verification Link
-              </label>
-              <input
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <SearchIcon className="h-5 w-5" />
+            Single Verification
+          </CardTitle>
+          <CardDescription>
+            Verify a single credential using its verification link
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleVerifyCredential} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="verificationLink">Verification Link</Label>
+              <Input
+                id="verificationLink"
                 type="url"
                 placeholder="https://educhain.app/verify/..."
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                value={verificationLink}
+                onChange={(e) => handleLinkChange(e.target.value)}
+                disabled={isVerifying}
+                className={linkError ? 'border-red-500 focus-visible:ring-red-500' : ''}
               />
-              <p className="text-sm text-gray-500 mt-1">
+              {linkError && (
+                <p className="text-sm text-red-600">{linkError}</p>
+              )}
+              <p className="text-sm text-muted-foreground">
                 Paste the verification link shared by the credential holder
               </p>
             </div>
+            <Button 
+              type="submit" 
+              className="w-full"
+              disabled={isVerifying || !isLinkFormValid()}
+            >
+              {isVerifying ? 'Verifying...' : 'Verify Credential'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
-            <button className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors">
-              Verify Credential
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-8">
-          <h3 className="text-lg font-semibold mb-4">Batch Verification</h3>
-          <div className="bg-gray-50 p-6 rounded-lg border">
-            <p className="text-gray-700 mb-4">
-              Need to verify multiple credentials? Upload a CSV file with
-              candidate information.
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <FileUpIcon className="h-5 w-5" />
+            Batch Verification
+          </CardTitle>
+          <CardDescription>
+            Upload a CSV file to verify multiple credentials at once
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Need to verify multiple credentials? Upload a CSV file with candidate information.
             </p>
-            <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
-              <svg
-                className="mx-auto h-12 w-12 text-gray-400"
-                stroke="currentColor"
-                fill="none"
-                viewBox="0 0 48 48"
-              >
-                <path
-                  d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <p className="mt-2 text-sm text-gray-600">
-                <button className="font-medium text-blue-600 hover:text-blue-500">
-                  Click to upload
-                </button>{' '}
-                or drag and drop your CSV file here
+            <div className="border-2 border-dashed border-muted rounded-lg p-8 text-center opacity-50">
+              <FileUpIcon className="mx-auto h-12 w-12 text-muted-foreground" />
+              <p className="mt-2 text-sm text-muted-foreground">
+                Batch verification feature coming soon
               </p>
-              <p className="text-xs text-gray-500">CSV up to 10MB</p>
+              <p className="text-xs text-muted-foreground">CSV up to 10MB</p>
             </div>
-            <div className="mt-4">
-              <button className="text-blue-600 hover:text-blue-800 text-sm font-medium">
-                Download CSV Template →
-              </button>
-            </div>
+            <Button variant="outline" size="sm" disabled>
+              Download CSV Template
+            </Button>
           </div>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }
