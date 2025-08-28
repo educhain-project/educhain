@@ -13,7 +13,7 @@ export function Header() {
   // Check if we're on a role-specific page
   const isOnRoleSpecificPage = () => {
     const roleSpecificRoutes = ['/admin', '/institution', '/student']
-    return roleSpecificRoutes.some(route => pathname.startsWith(route))
+    return roleSpecificRoutes.some((route) => pathname.startsWith(route))
   }
 
   // Define navigation based on user role
@@ -60,7 +60,7 @@ export function Header() {
   }
 
   const navigation = getNavigation()
-  
+
   // Logo should redirect to user's dashboard if connected with a role, otherwise home
   const logoHref = isConnected && userRole !== 'guest' ? dashboardRoute : '/'
 

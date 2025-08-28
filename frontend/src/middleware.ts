@@ -8,12 +8,12 @@ export function middleware(request: NextRequest) {
   // Define protected routes and their required roles
   const protectedRoutes = {
     '/admin': ['admin'],
-    '/institution': ['institution'], 
-    '/student': ['student']
+    '/institution': ['institution'],
+    '/student': ['student'],
   }
 
   // Check if current path is protected
-  const isProtectedRoute = Object.keys(protectedRoutes).some(route => 
+  const isProtectedRoute = Object.keys(protectedRoutes).some((route) =>
     pathname.startsWith(route)
   )
 

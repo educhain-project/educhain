@@ -1,6 +1,12 @@
 'use client'
 
-import { useAccount, useConnect, useDisconnect, useChainId, useSwitchChain } from 'wagmi'
+import {
+  useAccount,
+  useConnect,
+  useDisconnect,
+  useChainId,
+  useSwitchChain,
+} from 'wagmi'
 import { baseSepolia } from 'wagmi/chains'
 import { useMemo } from 'react'
 
@@ -22,7 +28,7 @@ export function useWallet() {
 
   const walletInfo = useMemo(() => {
     if (!address) return null
-    
+
     return {
       address,
       shortAddress: `${address.slice(0, 6)}...${address.slice(-4)}`,
@@ -38,16 +44,16 @@ export function useWallet() {
     isConnecting,
     isReconnecting,
     isLoading,
-    
+
     // Chain info
     chainId,
     isCorrectChain,
-    
+
     // Actions
     connect,
     disconnect,
     switchChain: switchToBaseSepolia,
-    
+
     // Data
     walletInfo,
     connectors,

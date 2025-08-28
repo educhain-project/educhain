@@ -13,41 +13,38 @@ export function RouteGuard({ children }: RouteGuardProps) {
   const pathname = usePathname()
   const { userRole, isConnected } = useUserRole()
 
-  useEffect(() => {
-    // Define protected routes and their required roles
-    const routePermissions: Record<string, string[]> = {
-      '/admin': ['admin'],
-      '/institution': ['institution'],
-      '/student': ['student'],
-    }
-
-    // Check if current path requires specific role
-    const requiredRoles = Object.entries(routePermissions).find(([route]) =>
-      pathname.startsWith(route)
-    )?.[1]
-
-    // If route requires specific role
-    if (requiredRoles) {
-      // If not connected or doesn't have required role, redirect to home
-      if (!isConnected || !requiredRoles.includes(userRole)) {
-        router.push('/')
-        return
-      }
-    }
-
-    // Handle logout - if user was on a role-specific page and disconnects
-    if (!isConnected && pathname !== '/' && pathname !== '/verify' && pathname !== '/register') {
-      // Check if current path is a role-specific route
-      const isRoleSpecificRoute = Object.keys(routePermissions).some(route =>
-        pathname.startsWith(route)
-      )
-      
-      if (isRoleSpecificRoute) {
-        router.push('/')
-        return
-      }
-    }
-  }, [isConnected, userRole, pathname, router])
+  // Disabled redirect logic for testing
+  // useEffect(() => {
+  //   // Define protected routes and their required roles
+  //   const routePermissions: Record<string, string[]> = {
+  //     '/admin': ['admin'],
+  //     '/institution': ['institution'],
+  //     '/student': ['student'],
+  //   }
+  //   // Check if current path requires specific role
+  //   const requiredRoles = Object.entries(routePermissions).find(([route]) =>
+  //     pathname.startsWith(route)
+  //   )?.[1]
+  //   // If route requires specific role
+  //   if (requiredRoles) {
+  //     // If not connected or doesn't have required role, redirect to home
+  //     if (!isConnected || !requiredRoles.includes(userRole)) {
+  //       router.push('/')
+  //       return
+  //     }
+  //   }
+  //   // Handle logout - if user was on a role-specific page and disconnects
+  //   if (!isConnected && pathname !== '/' && pathname !== '/verify' && pathname !== '/register') {
+  //     // Check if current path is a role-specific route
+  //     const isRoleSpecificRoute = Object.keys(routePermissions).some(route =>
+  //       pathname.startsWith(route)
+  //     )
+  //     if (isRoleSpecificRoute) {
+  //       router.push('/')
+  //       return
+  //     }
+  //   }
+  // }, [isConnected, userRole, pathname, router])
 
   return <>{children}</>
 }
