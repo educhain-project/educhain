@@ -26,9 +26,21 @@ import {
   UploadIcon,
   TrashIcon,
   DownloadIcon,
+  EyeIcon,
+  SearchIcon,
+  CalendarIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import Papa from 'papaparse'
+import { 
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import type { Credential } from '@/types'
 
 interface BatchCredential {
   id: string
@@ -69,6 +81,33 @@ export default function InstitutionPage() {
   const [isDragOver, setIsDragOver] = useState(false)
   const [batchProgress, setBatchProgress] = useState(0)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // View credentials state
+  const [credentialSearch, setCredentialSearch] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const itemsPerPage = 10
+  
+  // Mock issued credentials (sorted by date, newest first)
+  const issuedCredentials = mockCredentials
+    .filter(credential => credential.status === 'issued')
+    .sort((a, b) => new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime())
+  
+  // Filter credentials based on search
+  const filteredCredentials = issuedCredentials.filter(credential =>
+    credential.studentName.toLowerCase().includes(credentialSearch.toLowerCase()) ||
+    credential.credentialName.toLowerCase().includes(credentialSearch.toLowerCase())
+  )
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredCredentials.length / itemsPerPage)
+  const startIndex = (currentPage - 1) * itemsPerPage
+  const paginatedCredentials = filteredCredentials.slice(startIndex, startIndex + itemsPerPage)
+
+  // Reset to page 1 when search changes
+  const handleSearchChange = (value: string) => {
+    setCredentialSearch(value)
+    setCurrentPage(1)
+  }
 
   // Calculate total credentials issued from mock data
   const totalCredentialsIssued = mockCredentials.length
@@ -345,6 +384,49 @@ export default function InstitutionPage() {
     )
   }
 
+  // Credential viewing functions
+
+  const formatDate = (date: Date) => {
+    return new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    }).format(date)
+  }
+
+  const handleDownloadCredential = (credential: Credential) => {
+    // Simulate PDF download
+    toast.success(`Downloaded credential for ${credential.studentName}`)
+    // In real implementation, this would generate and download a PDF
+  }
+
+  const handleViewCredential = (credential: Credential) => {
+    // Simulate opening PDF in new browser tab
+    const pdfUrl = `data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFszIDAgUl0KL0NvdW50IDEKPD4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAyIDAgUgovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA0IDAgUgo+Pgo+PgovTWVkaWFCb3ggWzAgMCA2MTIgNzkyXQovQ29udGVudHMgNSAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL0ZvbnQKL1N1YnR5cGUgL1R5cGUxCi9CYXNlRm9udCAvSGVsdmV0aWNhCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9MZW5ndGggNDQKPj4Kc3RyZWFtCkJUCi9GMSAyNCBUZgo1MCA3MDAgVGQKKENyZWRlbnRpYWwgUERGKSBUagpFVApzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZgowMDAwMDAwMDE1IDAwMDAwIG4KMDAwMDAwMDA2NiAwMDAwMCBuCjAwMDAwMDAxMjUgMDAwMDAgbgowMDAwMDAwMjc5IDAwMDAwIG4KMDAwMDAwMDM3NiAwMDAwMCBuCnRyYWlsZXIKPDwKL1NpemUgNgovUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKNDcwCiUlRU9G`
+    
+    // Open PDF in new tab
+    const newWindow = window.open('', '_blank')
+    if (newWindow) {
+      newWindow.document.write(`
+        <html>
+          <head>
+            <title>Credential PDF - ${credential.studentName}</title>
+            <style>
+              body { margin: 0; padding: 0; }
+              iframe { width: 100vw; height: 100vh; border: none; }
+            </style>
+          </head>
+          <body>
+            <iframe src="${pdfUrl}" type="application/pdf"></iframe>
+          </body>
+        </html>
+      `)
+      newWindow.document.close()
+    } else {
+      toast.error('Please allow pop-ups to view the PDF')
+    }
+  }
+
   const handleBatchSubmit = async () => {
     if (!isBatchFormValid()) {
       toast.error('Please fix all errors before submitting')
@@ -452,7 +534,7 @@ export default function InstitutionPage() {
 
       {/* Quick Actions */}
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold">Quick Actions</h2>
+        <h2 className="text-xl font-semibold">Issue Credentials</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Dialog open={isQuickIssueOpen} onOpenChange={setIsQuickIssueOpen}>
             <DialogTrigger asChild>
@@ -596,8 +678,7 @@ export default function InstitutionPage() {
                       size="sm"
                       onClick={downloadCsvTemplate}
                     >
-                      <DownloadIcon className="h-4 w-4 mr-2" />
-                      Download Template
+                      <DownloadIcon className="h-4 w-4" />
                     </Button>
                   </div>
 
@@ -932,6 +1013,148 @@ export default function InstitutionPage() {
           </Dialog>
         </div>
       </div>
+
+      {/* Issued Credentials Table */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-semibold">Issued Credentials</h2>
+            <p className="text-sm text-muted-foreground">
+              {issuedCredentials.length} credentials issued in total
+            </p>
+          </div>
+        </div>
+        
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardDescription>
+                View and manage all credentials you&apos;ve issued
+              </CardDescription>
+              <div className="relative w-80">
+                <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                <Input
+                  placeholder="Search by student name or credential name..."
+                  value={credentialSearch}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  className="pl-10"
+                />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {filteredCredentials.length > 0 ? (
+              <>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Student Name</TableHead>
+                      <TableHead>Credential Name</TableHead>
+                      <TableHead>Wallet Address</TableHead>
+                      <TableHead>Issue Date</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {paginatedCredentials.map((credential) => (
+                      <TableRow key={credential.id}>
+                        <TableCell className="font-medium">
+                          {credential.studentName}
+                        </TableCell>
+                        <TableCell>{credential.credentialName}</TableCell>
+                        <TableCell>
+                          <div className="text-sm font-mono text-muted-foreground">
+                            {credential.studentAddress.slice(0, 6)}...{credential.studentAddress.slice(-4)}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center text-sm text-gray-600">
+                            <CalendarIcon className="h-4 w-4 mr-2" />
+                            {formatDate(credential.issueDate)}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleViewCredential(credential)}
+                            >
+                              <EyeIcon className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDownloadCredential(credential)}
+                            >
+                              <DownloadIcon className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between pt-4">
+                    <div className="text-sm text-muted-foreground">
+                      Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredCredentials.length)} of {filteredCredentials.length} credentials
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                        disabled={currentPage === 1}
+                      >
+                        Previous
+                      </Button>
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                          <Button
+                            key={page}
+                            variant={currentPage === page ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setCurrentPage(page)}
+                            className="w-8 h-8 p-0"
+                          >
+                            {page}
+                          </Button>
+                        ))}
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                        disabled={currentPage === totalPages}
+                      >
+                        Next
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="text-center py-12">
+                <FileTextIcon className="mx-auto h-12 w-12 text-gray-400" />
+                <h3 className="mt-2 text-sm font-medium text-gray-900">
+                  {credentialSearch ? 'No matching credentials' : 'No credentials issued yet'}
+                </h3>
+                <p className="mt-1 text-sm text-gray-500">
+                  {credentialSearch 
+                    ? 'Try adjusting your search terms'
+                    : 'Start by issuing your first credential'
+                  }
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+
     </div>
   )
 }
