@@ -5,7 +5,11 @@ import type { BatchVerificationItem } from './types'
 
 interface BatchVerificationTableProps {
   batchItems: BatchVerificationItem[]
-  setBatchItems: (items: BatchVerificationItem[] | ((prev: BatchVerificationItem[]) => BatchVerificationItem[])) => void
+  setBatchItems: (
+    items:
+      | BatchVerificationItem[]
+      | ((prev: BatchVerificationItem[]) => BatchVerificationItem[])
+  ) => void
   isBatchVerifying: boolean
   batchProgress: number
   onStartVerification: () => void
@@ -34,9 +38,7 @@ export function BatchVerificationTable({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <Label>
-          Verification Results ({batchItems.length} items)
-        </Label>
+        <Label>Verification Results ({batchItems.length} items)</Label>
         <Button
           onClick={handleBatchVerification}
           disabled={isBatchVerifying}
@@ -68,9 +70,7 @@ export function BatchVerificationTable({
                   key={item.id}
                   className="grid grid-cols-12 gap-2 p-3 hover:bg-gray-50"
                 >
-                  <div className="col-span-3 text-sm">
-                    {item.studentName}
-                  </div>
+                  <div className="col-span-3 text-sm">{item.studentName}</div>
                   <div className="col-span-4 text-sm">
                     {item.credentialName}
                   </div>

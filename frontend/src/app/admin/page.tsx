@@ -123,7 +123,10 @@ export default function AdminDashboard() {
       </div>
 
       {/* Statistics Cards */}
-      <AdminOverview totalPending={totalPending} totalApproved={totalApproved} />
+      <AdminOverview
+        totalPending={totalPending}
+        totalApproved={totalApproved}
+      />
 
       {/* Main Content Tabs */}
       <Tabs defaultValue="pending" className="space-y-4">

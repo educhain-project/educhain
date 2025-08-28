@@ -17,7 +17,9 @@ interface BatchVerificationUploadProps {
   onItemsLoaded: (items: BatchVerificationItem[]) => void
 }
 
-export function BatchVerificationUpload({ onItemsLoaded }: BatchVerificationUploadProps) {
+export function BatchVerificationUpload({
+  onItemsLoaded,
+}: BatchVerificationUploadProps) {
   const [csvFile, setCsvFile] = useState<File | null>(null)
   const [csvError, setCsvError] = useState('')
   const [isDragOver, setIsDragOver] = useState(false)

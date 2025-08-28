@@ -50,14 +50,8 @@ export function BatchCredentialsTable({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <Label>
-          Credential Data ({batchCredentials.length} credentials)
-        </Label>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onAddCredential}
-        >
+        <Label>Credential Data ({batchCredentials.length} credentials)</Label>
+        <Button variant="outline" size="sm" onClick={onAddCredential}>
           <PlusIcon className="h-4 w-4 mr-2" />
           Add Row
         </Button>
@@ -72,9 +66,7 @@ export function BatchCredentialsTable({
                 <div className="col-span-3">Student Name</div>
                 <div className="col-span-4">Wallet Address</div>
                 <div className="col-span-4">Credential Name</div>
-                <div className="col-span-1 text-center">
-                  Action
-                </div>
+                <div className="col-span-1 text-center">Action</div>
               </div>
             </div>
 
@@ -162,9 +154,7 @@ export function BatchCredentialsTable({
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() =>
-                        onRemoveCredential(credential.id)
-                      }
+                      onClick={() => onRemoveCredential(credential.id)}
                       disabled={isSubmitting}
                       className="h-8 w-8 p-0 hover:bg-red-50"
                       title={`Remove credential ${index + 1}`}

@@ -26,8 +26,13 @@ interface BatchIssueModalProps {
   onOpenChange: (open: boolean) => void
 }
 
-export function BatchIssueModal({ isOpen, onOpenChange }: BatchIssueModalProps) {
-  const [batchCredentials, setBatchCredentials] = useState<BatchCredential[]>([])
+export function BatchIssueModal({
+  isOpen,
+  onOpenChange,
+}: BatchIssueModalProps) {
+  const [batchCredentials, setBatchCredentials] = useState<BatchCredential[]>(
+    []
+  )
   const [csvFile, setCsvFile] = useState<File | null>(null)
   const [csvError, setCsvError] = useState('')
   const [isDragOver, setIsDragOver] = useState(false)
@@ -317,8 +322,8 @@ export function BatchIssueModal({ isOpen, onOpenChange }: BatchIssueModalProps) 
         <DialogHeader>
           <DialogTitle>Batch Issue Credentials</DialogTitle>
           <DialogDescription>
-            Upload a CSV file with student data or manually add
-            credentials to issue multiple at once.
+            Upload a CSV file with student data or manually add credentials to
+            issue multiple at once.
           </DialogDescription>
         </DialogHeader>
 
@@ -327,11 +332,7 @@ export function BatchIssueModal({ isOpen, onOpenChange }: BatchIssueModalProps) 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <Label>CSV Upload</Label>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={downloadCsvTemplate}
-              >
+              <Button variant="outline" size="sm" onClick={downloadCsvTemplate}>
                 <DownloadIcon className="h-4 w-4 mr-2" />
                 Download Template
               </Button>
@@ -376,8 +377,7 @@ export function BatchIssueModal({ isOpen, onOpenChange }: BatchIssueModalProps) 
                       setCsvFile(null)
                       setCsvError('')
                       setBatchCredentials([])
-                      if (fileInputRef.current)
-                        fileInputRef.current.value = ''
+                      if (fileInputRef.current) fileInputRef.current.value = ''
                     }}
                   >
                     Remove file
@@ -401,9 +401,7 @@ export function BatchIssueModal({ isOpen, onOpenChange }: BatchIssueModalProps) 
               )}
             </div>
 
-            {csvError && (
-              <p className="text-sm text-red-600">{csvError}</p>
-            )}
+            {csvError && <p className="text-sm text-red-600">{csvError}</p>}
           </div>
 
           {/* Data Preview and Edit Section */}

@@ -5,14 +5,15 @@ interface AdminOverviewProps {
   totalApproved: number
 }
 
-export function AdminOverview({ totalPending, totalApproved }: AdminOverviewProps) {
+export function AdminOverview({
+  totalPending,
+  totalApproved,
+}: AdminOverviewProps) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">
-            Pending Review
-          </CardTitle>
+          <CardTitle className="text-sm font-medium">Pending Review</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{totalPending}</div>

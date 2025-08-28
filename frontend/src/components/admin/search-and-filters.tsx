@@ -15,11 +15,11 @@ interface SearchAndFiltersProps {
   onStatusFilterChange: (value: string) => void
 }
 
-export function SearchAndFilters({ 
-  searchQuery, 
-  statusFilter, 
-  onSearchChange, 
-  onStatusFilterChange 
+export function SearchAndFilters({
+  searchQuery,
+  statusFilter,
+  onSearchChange,
+  onStatusFilterChange,
 }: SearchAndFiltersProps) {
   return (
     <div className="flex flex-col sm:flex-row gap-4">

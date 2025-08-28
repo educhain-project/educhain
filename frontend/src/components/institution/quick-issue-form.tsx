@@ -136,8 +136,8 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
         <DialogHeader>
           <DialogTitle>Issue New Credential</DialogTitle>
           <DialogDescription>
-            Create a credential for a student. The credential will be
-            issued immediately upon submission.
+            Create a credential for a student. The credential will be issued
+            immediately upon submission.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -147,9 +147,7 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
               id="studentName"
               placeholder="Enter student's full name"
               value={formData.studentName}
-              onChange={(e) =>
-                handleInputChange('studentName', e.target.value)
-              }
+              onChange={(e) => handleInputChange('studentName', e.target.value)}
               disabled={isSubmitting}
               className={
                 errors.studentName
@@ -178,9 +176,7 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
               }
             />
             {errors.studentAddress && (
-              <p className="text-sm text-red-600">
-                {errors.studentAddress}
-              </p>
+              <p className="text-sm text-red-600">{errors.studentAddress}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -200,9 +196,7 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
               }
             />
             {errors.credentialName && (
-              <p className="text-sm text-red-600">
-                {errors.credentialName}
-              </p>
+              <p className="text-sm text-red-600">{errors.credentialName}</p>
             )}
           </div>
           <div className="flex gap-2 pt-4">

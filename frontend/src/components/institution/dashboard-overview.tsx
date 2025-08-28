@@ -5,7 +5,9 @@ interface DashboardOverviewProps {
   totalCredentialsIssued: number
 }
 
-export function DashboardOverview({ totalCredentialsIssued }: DashboardOverviewProps) {
+export function DashboardOverview({
+  totalCredentialsIssued,
+}: DashboardOverviewProps) {
   return (
     <div className="grid gap-4 md:grid-cols-1">
       <Card>
