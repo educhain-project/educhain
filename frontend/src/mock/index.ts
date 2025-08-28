@@ -176,8 +176,8 @@ export const mockCredentials: Credential[] = [
   },
   {
     id: 'cred-2',
-    studentName: 'Bob Smith',
-    studentAddress: '0xstudent2345678901234567890123456789012345',
+    studentName: 'Alice Johnson',
+    studentAddress: '0xstudent1234567890123456789012345678901234',
     credentialName: 'Master of Business Administration',
     credentialDetails: 'Specialization in Technology Management',
     credentialType: 'Degree',
@@ -190,8 +190,8 @@ export const mockCredentials: Credential[] = [
   },
   {
     id: 'cred-3',
-    studentName: 'Carol Williams',
-    studentAddress: '0xstudent3456789012345678901234567890123456',
+    studentName: 'Alice Johnson',
+    studentAddress: '0xstudent1234567890123456789012345678901234',
     credentialName: 'Certificate in Machine Learning',
     credentialDetails: 'Completed advanced coursework in AI and ML',
     credentialType: 'Certificate',

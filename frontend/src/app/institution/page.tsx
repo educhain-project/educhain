@@ -32,7 +32,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import Papa from 'papaparse'
-import { 
+import {
   Table,
   TableBody,
   TableCell,
@@ -86,22 +86,33 @@ export default function InstitutionPage() {
   const [credentialSearch, setCredentialSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 10
-  
+
   // Mock issued credentials (sorted by date, newest first)
   const issuedCredentials = mockCredentials
-    .filter(credential => credential.status === 'issued')
-    .sort((a, b) => new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime())
-  
+    .filter((credential) => credential.status === 'issued')
+    .sort(
+      (a, b) =>
+        new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime()
+    )
+
   // Filter credentials based on search
-  const filteredCredentials = issuedCredentials.filter(credential =>
-    credential.studentName.toLowerCase().includes(credentialSearch.toLowerCase()) ||
-    credential.credentialName.toLowerCase().includes(credentialSearch.toLowerCase())
+  const filteredCredentials = issuedCredentials.filter(
+    (credential) =>
+      credential.studentName
+        .toLowerCase()
+        .includes(credentialSearch.toLowerCase()) ||
+      credential.credentialName
+        .toLowerCase()
+        .includes(credentialSearch.toLowerCase())
   )
 
   // Pagination logic
   const totalPages = Math.ceil(filteredCredentials.length / itemsPerPage)
   const startIndex = (currentPage - 1) * itemsPerPage
-  const paginatedCredentials = filteredCredentials.slice(startIndex, startIndex + itemsPerPage)
+  const paginatedCredentials = filteredCredentials.slice(
+    startIndex,
+    startIndex + itemsPerPage
+  )
 
   // Reset to page 1 when search changes
   const handleSearchChange = (value: string) => {
@@ -390,7 +401,7 @@ export default function InstitutionPage() {
     return new Intl.DateTimeFormat('en-US', {
       year: 'numeric',
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
     }).format(date)
   }
 
@@ -403,7 +414,7 @@ export default function InstitutionPage() {
   const handleViewCredential = (credential: Credential) => {
     // Simulate opening PDF in new browser tab
     const pdfUrl = `data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFszIDAgUl0KL0NvdW50IDEKPD4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAyIDAgUgovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA0IDAgUgo+Pgo+PgovTWVkaWFCb3ggWzAgMCA2MTIgNzkyXQovQ29udGVudHMgNSAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL0ZvbnQKL1N1YnR5cGUgL1R5cGUxCi9CYXNlRm9udCAvSGVsdmV0aWNhCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9MZW5ndGggNDQKPj4Kc3RyZWFtCkJUCi9GMSAyNCBUZgo1MCA3MDAgVGQKKENyZWRlbnRpYWwgUERGKSBUagpFVApzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZgowMDAwMDAwMDE1IDAwMDAwIG4KMDAwMDAwMDA2NiAwMDAwMCBuCjAwMDAwMDAxMjUgMDAwMDAgbgowMDAwMDAwMjc5IDAwMDAwIG4KMDAwMDAwMDM3NiAwMDAwMCBuCnRyYWlsZXIKPDwKL1NpemUgNgovUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKNDcwCiUlRU9G`
-    
+
     // Open PDF in new tab
     const newWindow = window.open('', '_blank')
     if (newWindow) {
@@ -1024,7 +1035,7 @@ export default function InstitutionPage() {
             </p>
           </div>
         </div>
-        
+
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -1064,7 +1075,8 @@ export default function InstitutionPage() {
                         <TableCell>{credential.credentialName}</TableCell>
                         <TableCell>
                           <div className="text-sm font-mono text-muted-foreground">
-                            {credential.studentAddress.slice(0, 6)}...{credential.studentAddress.slice(-4)}
+                            {credential.studentAddress.slice(0, 6)}...
+                            {credential.studentAddress.slice(-4)}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -1085,7 +1097,9 @@ export default function InstitutionPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleDownloadCredential(credential)}
+                              onClick={() =>
+                                handleDownloadCredential(credential)
+                              }
                             >
                               <DownloadIcon className="h-4 w-4" />
                             </Button>
@@ -1095,27 +1109,39 @@ export default function InstitutionPage() {
                     ))}
                   </TableBody>
                 </Table>
-                
+
                 {/* Pagination */}
                 {totalPages > 1 && (
                   <div className="flex items-center justify-between pt-4">
                     <div className="text-sm text-muted-foreground">
-                      Showing {startIndex + 1} to {Math.min(startIndex + itemsPerPage, filteredCredentials.length)} of {filteredCredentials.length} credentials
+                      Showing {startIndex + 1} to{' '}
+                      {Math.min(
+                        startIndex + itemsPerPage,
+                        filteredCredentials.length
+                      )}{' '}
+                      of {filteredCredentials.length} credentials
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                        onClick={() =>
+                          setCurrentPage((prev) => Math.max(prev - 1, 1))
+                        }
                         disabled={currentPage === 1}
                       >
                         Previous
                       </Button>
                       <div className="flex items-center gap-1">
-                        {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                        {Array.from(
+                          { length: totalPages },
+                          (_, i) => i + 1
+                        ).map((page) => (
                           <Button
                             key={page}
-                            variant={currentPage === page ? "default" : "outline"}
+                            variant={
+                              currentPage === page ? 'default' : 'outline'
+                            }
                             size="sm"
                             onClick={() => setCurrentPage(page)}
                             className="w-8 h-8 p-0"
@@ -1127,7 +1153,11 @@ export default function InstitutionPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                        onClick={() =>
+                          setCurrentPage((prev) =>
+                            Math.min(prev + 1, totalPages)
+                          )
+                        }
                         disabled={currentPage === totalPages}
                       >
                         Next
@@ -1140,21 +1170,20 @@ export default function InstitutionPage() {
               <div className="text-center py-12">
                 <FileTextIcon className="mx-auto h-12 w-12 text-gray-400" />
                 <h3 className="mt-2 text-sm font-medium text-gray-900">
-                  {credentialSearch ? 'No matching credentials' : 'No credentials issued yet'}
+                  {credentialSearch
+                    ? 'No matching credentials'
+                    : 'No credentials issued yet'}
                 </h3>
                 <p className="mt-1 text-sm text-gray-500">
-                  {credentialSearch 
+                  {credentialSearch
                     ? 'Try adjusting your search terms'
-                    : 'Start by issuing your first credential'
-                  }
+                    : 'Start by issuing your first credential'}
                 </p>
               </div>
             )}
           </CardContent>
         </Card>
       </div>
-
-
     </div>
   )
 }
