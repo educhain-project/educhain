@@ -65,4 +65,5 @@ export interface InstitutionRegistrationRequest
   status: InstitutionStatus
   documentUrl?: string
   ipfsHash?: string
+  description?: string
 }
