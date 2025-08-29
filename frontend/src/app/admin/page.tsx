@@ -5,11 +5,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { mockPendingRequests, mockInstitutions } from '@/mock'
 import type { InstitutionRegistrationRequest, Institution } from '@/types'
 import { toast } from 'sonner'
-import { AdminOverview } from '@/components/admin/admin-overview'
-import { SearchAndFilters } from '@/components/admin/search-and-filters'
-import { PendingRequestsTable } from '@/components/admin/pending-requests-table'
-import { ApprovedInstitutionsTable } from '@/components/admin/approved-institutions-table'
-import { InstitutionDetailsModal } from '@/components/admin/institution-details-modal'
+import { AdminOverview } from '@/app/admin/admin-overview'
+import { SearchAndFilters } from '@/app/admin/search-and-filters'
+import { PendingRequestsTable } from '@/app/admin/pending-requests-table'
+import { ApprovedInstitutionsTable } from '@/app/admin/approved-institutions-table'
+import { InstitutionDetailsModal } from '@/app/admin/institution-details-modal'
 
 export default function AdminDashboard() {
   const [searchQuery, setSearchQuery] = useState('')

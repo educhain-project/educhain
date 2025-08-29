@@ -2,10 +2,10 @@
 
 import { useState } from 'react'
 import { mockCredentials } from '@/mock'
-import { DashboardOverview } from '@/components/institution/dashboard-overview'
-import { QuickIssueForm } from '@/components/institution/quick-issue-form'
-import { BatchIssueModal } from '@/components/institution/batch-issue-modal'
-import { IssuedCredentialsTable } from '@/components/institution/issued-credentials-table'
+import { DashboardOverview } from '@/app/institution/dashboard-overview'
+import { QuickIssueForm } from '@/app/institution/quick-issue-form'
+import { BatchIssueModal } from '@/app/institution/batch-issue-modal'
+import { IssuedCredentialsTable } from '@/app/institution/issued-credentials-table'
 
 export default function InstitutionPage() {
   const [isQuickIssueOpen, setIsQuickIssueOpen] = useState(false)

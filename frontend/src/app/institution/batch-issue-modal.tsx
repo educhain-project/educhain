@@ -19,7 +19,7 @@ import { UploadIcon, DownloadIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import Papa from 'papaparse'
 import { BatchCredentialsTable } from './batch-credentials-table'
-import type { BatchCredential } from './types'
+import type { BatchCredential } from '@/types'
 
 interface BatchIssueModalProps {
   isOpen: boolean
