@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { SingleVerificationForm } from '@/app/verify/single-verification-form'
-import { BatchVerificationUpload } from '@/components/verify/batch-verification-upload'
-import { BatchVerificationTable } from '@/components/verify/batch-verification-table'
+import { SingleVerificationForm } from './single-verification-form'
+import { BatchVerificationUpload } from './batch-verification-upload'
+import { BatchVerificationTable } from './batch-verification-table'
 import type { BatchVerificationItem } from '@/app/verify/types'
 
 export default function VerifyPage() {
