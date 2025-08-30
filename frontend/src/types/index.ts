@@ -49,3 +49,33 @@ export interface Credential {
   grade?: string
   credits?: number
 }
+
+export interface BatchCredential {
+  id: string
+  studentName: string
+  studentAddress: string
+  credentialName: string
+  errors: {
+    studentName: string
+    studentAddress: string
+    credentialName: string
+  }
+}
+
+export interface InstitutionRegistrationData {
+  institutionName: string
+  contactEmail: string
+  website: string
+  document?: File
+  walletAddress: WalletAddress
+}
+
+export interface InstitutionRegistrationRequest
+  extends InstitutionRegistrationData {
+  id: string
+  submittedDate: Date
+  status: InstitutionStatus
+  documentUrl?: string
+  ipfsHash?: string
+  description?: string
+}

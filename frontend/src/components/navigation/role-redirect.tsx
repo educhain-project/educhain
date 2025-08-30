@@ -13,14 +13,9 @@ export function RoleRedirect({ children }: RoleRedirectProps) {
   const { userRole, isConnected, dashboardRoute } = useUserRole()
 
   useEffect(() => {
-    // Only redirect if user is connected and has a specific role
+    // Redirect role-specific users immediately (login detection handled by LoginToast globally)
     if (isConnected && userRole !== 'guest') {
-      // Small delay to ensure proper wallet connection state
-      const timeout = setTimeout(() => {
-        router.push(dashboardRoute)
-      }, 100)
-
-      return () => clearTimeout(timeout)
+      router.push(dashboardRoute)
     }
   }, [isConnected, userRole, dashboardRoute, router])
 

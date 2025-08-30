@@ -31,26 +31,23 @@ export function Header() {
       ]
     }
 
+    // Role-specific users should only see their dashboard navigation
+    // They are not allowed to access public routes like verify/register
     switch (userRole) {
       case 'admin':
         return [
           { name: 'Dashboard', href: '/admin' },
           { name: 'Institutions', href: '/admin/institutions' },
-          { name: 'Verify', href: '/verify' },
         ]
       case 'institution':
         return [
           { name: 'Dashboard', href: '/institution' },
           { name: 'Issue Credential', href: '/institution/issue' },
           { name: 'My Credentials', href: '/institution/credentials' },
-          { name: 'Verify', href: '/verify' },
         ]
       case 'student':
-        return [
-          { name: 'My Credentials', href: '/student' },
-          { name: 'Verify', href: '/verify' },
-        ]
-      default: // guest
+        return [{ name: 'My Credentials', href: '/student' }]
+      default: // guest - only guests can access public routes
         return [
           { name: 'Home', href: '/' },
           { name: 'Verify', href: '/verify' },
