@@ -6,13 +6,16 @@ async function main() {
 
   const { viem } = await network.connect();
   const publicClient = await viem.getPublicClient();
-  const [institution, student1, student2, student3, employer] =
+  const [admin, institution, student1, student2, student3, employer] =
     await viem.getWalletClients();
 
-  // Deploy contract
+  // Deploy contract with fixed admin
   console.log("\n📋 Deploying Contract...");
-  const credentialRegistry = await viem.deployContract("CredentialRegistry");
+  const credentialRegistry = await viem.deployContract("CredentialRegistry", [
+    [admin.account!.address] // Deploy with admin address array
+  ]);
   console.log(`Contract deployed at: ${credentialRegistry.address}`);
+  console.log(`Admin address: ${admin.account!.address}`);
 
   // Gas price for calculations (simulating mainnet conditions)
   const gasPrice = await publicClient.getGasPrice();
@@ -36,50 +39,44 @@ async function main() {
     [key: string]: { gas: bigint; cost: { eth: string; usd: string } };
   } = {};
 
-  // 1. ROLE REGISTRATION
-  console.log("\n🎭 1. ROLE REGISTRATION");
-  console.log("-".repeat(30));
+  // 1. INSTITUTION VERIFICATION WORKFLOW
+  console.log("\n🎭 1. INSTITUTION VERIFICATION WORKFLOW");
+  console.log("-".repeat(40));
 
-  // Register institution
-  const institutionRoleTx = await credentialRegistry.write.registerRole([1], {
-    account: institution.account,
+  // Institution submits for verification
+  const submitTx = await credentialRegistry.write.submitInstitutionForVerification(
+    ["QmInstitutionVerification123"],
+    { account: institution.account }
+  );
+  const submitReceipt = await publicClient.waitForTransactionReceipt({
+    hash: submitTx,
   });
-  const institutionRoleReceipt = await publicClient.waitForTransactionReceipt({
-    hash: institutionRoleTx,
-  });
-  gasResults["registerInstitution"] = {
-    gas: institutionRoleReceipt.gasUsed,
-    cost: calculateCost(institutionRoleReceipt.gasUsed),
+  gasResults["submitInstitution"] = {
+    gas: submitReceipt.gasUsed,
+    cost: calculateCost(submitReceipt.gasUsed),
   };
 
-  // Register students
-  const student1RoleTx = await credentialRegistry.write.registerRole([2], {
-    account: student1.account,
+  // Admin approves institution
+  const approveInstitutionTx = await credentialRegistry.write.approveInstitution(
+    [institution.account!.address],
+    { account: admin.account }
+  );
+  const approveInstitutionReceipt = await publicClient.waitForTransactionReceipt({
+    hash: approveInstitutionTx,
   });
-  const student1RoleReceipt = await publicClient.waitForTransactionReceipt({
-    hash: student1RoleTx,
-  });
-  gasResults["registerStudent"] = {
-    gas: student1RoleReceipt.gasUsed,
-    cost: calculateCost(student1RoleReceipt.gasUsed),
+  gasResults["approveInstitution"] = {
+    gas: approveInstitutionReceipt.gasUsed,
+    cost: calculateCost(approveInstitutionReceipt.gasUsed),
   };
 
-  await credentialRegistry.write.registerRole([2], {
-    account: student2.account,
-  });
-  await credentialRegistry.write.registerRole([2], {
-    account: student3.account,
-  });
-  await credentialRegistry.write.registerRole([3], {
-    account: employer.account,
-  }); // Employer
-
   console.log(
-    `Institution registration: ${gasResults.registerInstitution.gas} gas (${gasResults.registerInstitution.cost.eth} ETH, $${gasResults.registerInstitution.cost.usd})`
+    `Institution submission: ${gasResults.submitInstitution.gas} gas (${gasResults.submitInstitution.cost.eth} ETH, $${gasResults.submitInstitution.cost.usd})`
   );
   console.log(
-    `Student registration: ${gasResults.registerStudent.gas} gas (${gasResults.registerStudent.cost.eth} ETH, $${gasResults.registerStudent.cost.usd})`
+    `Institution approval: ${gasResults.approveInstitution.gas} gas (${gasResults.approveInstitution.cost.eth} ETH, $${gasResults.approveInstitution.cost.usd})`
   );
+  
+  // Note: Students and employers don't need explicit registration - they can interact directly
 
   // 2. SINGLE CREDENTIAL ISSUANCE
   console.log("\n📜 2. SINGLE CREDENTIAL ISSUANCE");
@@ -236,13 +233,13 @@ async function main() {
   console.log("=".repeat(40));
 
   const workflows = {
-    "Single Institution Setup": {
-      operations: ["registerInstitution"],
-      description: "Register one institution",
+    "Institution Submission": {
+      operations: ["submitInstitution"],
+      description: "Submit institution for verification",
     },
-    "Single Student Setup": {
-      operations: ["registerStudent"],
-      description: "Register one student",
+    "Institution Approval": {
+      operations: ["approveInstitution"],
+      description: "Admin approves pending institution",
     },
     "Issue Single Credential": {
       operations: ["singleIssue"],
@@ -260,9 +257,9 @@ async function main() {
       operations: ["revoke"],
       description: "Revoke one credential",
     },
-    "Complete Institution Setup": {
-      operations: ["registerInstitution", "singleIssue"],
-      description: "Register institution + issue first credential",
+    "Complete Institution Onboarding": {
+      operations: ["submitInstitution", "approveInstitution", "singleIssue"],
+      description: "Submit + approve institution + issue first credential",
     },
     "Graduate 10 Students (Batch)": {
       operations: ["batch10"],
@@ -296,10 +293,22 @@ async function main() {
     );
   }
 
-  // 9. EFFICIENCY ANALYSIS
-  console.log("\n📈 9. BATCH EFFICIENCY ANALYSIS");
-  console.log("=".repeat(40));
+  // 9. INSTITUTION WORKFLOW & BATCH EFFICIENCY ANALYSIS
+  console.log("\n📈 9. INSTITUTION WORKFLOW & BATCH EFFICIENCY ANALYSIS");
+  console.log("=".repeat(55));
 
+  console.log("\nInstitution Onboarding Costs:");
+  if (gasResults["submitInstitution"] && gasResults["approveInstitution"]) {
+    const submitGas = Number(gasResults["submitInstitution"].gas);
+    const approveGas = Number(gasResults["approveInstitution"].gas);
+    const totalOnboardingGas = submitGas + approveGas;
+    
+    console.log(`  Submit for verification: ${submitGas} gas`);
+    console.log(`  Admin approval: ${approveGas} gas`);
+    console.log(`  Total onboarding cost: ${totalOnboardingGas} gas`);
+  }
+
+  console.log("\nCredential Issuance Efficiency:");
   if (
     gasResults["singleIssue"] &&
     gasResults["batch5"] &&
@@ -315,14 +324,14 @@ async function main() {
     const savings5 = ((singleGas - batch5PerCred) / singleGas) * 100;
     const savings10 = ((singleGas - batch10PerCred) / singleGas) * 100;
 
-    console.log(`\nSingle credential: ${singleGas} gas`);
+    console.log(`  Single credential: ${singleGas} gas`);
     console.log(
-      `Batch 5 per credential: ${batch5PerCred.toFixed(
+      `  Batch 5 per credential: ${batch5PerCred.toFixed(
         0
       )} gas (${savings5.toFixed(1)}% savings)`
     );
     console.log(
-      `Batch 10 per credential: ${batch10PerCred.toFixed(
+      `  Batch 10 per credential: ${batch10PerCred.toFixed(
         0
       )} gas (${savings10.toFixed(1)}% savings)`
     );
@@ -347,7 +356,8 @@ async function main() {
   console.log("-".repeat(20));
   console.log("• View functions (verify, read) have no gas cost");
   console.log("• Batch operations provide significant gas savings");
-  console.log("• Role registration is one-time cost per address");
+  console.log("• Institution verification is two-step process (submit + approve)");
+  console.log("• Students and employers can interact directly (no registration needed)");
   console.log("• Credential issuance is main operational cost");
   console.log("• Revocation is relatively inexpensive");
 
