@@ -2,7 +2,8 @@
   "scripts": {
     "test:node": "hardhat test nodejs",
     "test:sol": "hardhat test sol",
-    "test": "hardhat test"
+    "test": "hardhat test",
+    "compile": "hardhat compile"
 
   },
   "name": "contract",

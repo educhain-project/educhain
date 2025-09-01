@@ -22,6 +22,11 @@ const config: HardhatUserConfig = {
     },
   },
   networks: {
+    localhost: {
+      type: "http",
+      url: "http://127.0.0.1:8545",
+      accounts: [configVariable("LOCAL_PRIVATE_KEY")],
+    },
     hardhatMainnet: {
       type: "edr-simulated",
       chainType: "l1",
