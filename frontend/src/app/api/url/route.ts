@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { pinata } from '@/utils/config'
+import { pinata } from '@/lib/pinata'
 
 export const dynamic = 'force-dynamic'
 

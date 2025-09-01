@@ -54,11 +54,12 @@ contract CredentialRegistry {
     function getCredential(bytes32 credHash) external view returns (Credential memory) {
         return credentials[credHash];
     }
+
     function getRole(address user) external view returns (Role) {
         return roles[user];
     }
 
-    function IssueCredential(address issuer, address recipient, string calldata cid) external returns (bytes32 credHash) {
+    function issueCredential(address issuer, address recipient, string calldata cid) external returns (bytes32 credHash) {
         require(roles[issuer] == Role.Institution, "Issuer must be an Institution");
         require(roles[recipient] == Role.Student, "Recipient must be a Student");
 
@@ -86,7 +87,7 @@ contract CredentialRegistry {
         credHashes = new bytes32[](recipients.length);
 
         for (uint256 i = 0; i < recipients.length; i++) {
-            credHashes[i] = this.IssueCredential(issuer, recipients[i], cids[i]);
+            credHashes[i] = this.issueCredential(issuer, recipients[i], cids[i]);
         }    
     }  
 

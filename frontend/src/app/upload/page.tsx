@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { pinata } from '@/utils/config'
+import { pinata } from '@/lib/pinata'
 import { Button } from '@/components/ui/button'
 
 export default function UploadPage() {
