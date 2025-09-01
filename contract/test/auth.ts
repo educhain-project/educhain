@@ -25,16 +25,6 @@ describe('Auth Tests', function () {
 		credentialRegistry = await viem.deployContract('CredentialRegistry', [
 			[admin.account!.address], // Array of admin addresses
     ]);
-    
-    // Set up institution - submit for verification and approve
-    await credentialRegistry.write.submitInstitutionForVerification(['QmInitInstitution'], {
-      account: institution.account,
-    });
-    await credentialRegistry.write.approveInstitution([institution.account!.address], {
-      account: admin.account,
-    });
-    
-
   });
 
 	describe('Pending Institution Management', function () {
