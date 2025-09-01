@@ -1,7 +1,13 @@
-import { buildModule } from "@nomicfoundation/hardhat-ignition/modules";
+import { buildModule } from '@nomicfoundation/hardhat-ignition/modules';
 
-export default buildModule("CredentialRegistryModule", (m) => {
-  const credentialRegistry = m.contract("CredentialRegistry");
+export default buildModule('CredentialRegistryModule', (m) => {
+	const adminAddressesString = process.env.ADMIN_ADDRESSES || '';
 
-  return { credentialRegistry };
+	const adminAddresses = adminAddressesString
+		.split(',')
+		.map((addr) => addr.trim())
+		.filter((addr) => addr !== '');
+	const credentialRegistry = m.contract('CredentialRegistry', [adminAddresses]);
+
+	return { credentialRegistry };
 });
