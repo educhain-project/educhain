@@ -5,34 +5,46 @@ import type { PublicClient, WalletClient, Address } from "viem";
 
 describe("Credential Verification Tests", function () {
   let credentialRegistry: any;
-  let viem: any;
-  let publicClient: PublicClient;
-  let institution: WalletClient;
-  let student: WalletClient;
-  let employer: WalletClient;
-  let unregistered: WalletClient;
-  let other: WalletClient;
+	let viem: any;
+	let publicClient: PublicClient;
+	let institution: WalletClient;
+	let student: WalletClient;
+	let admin: WalletClient;
+	let unregistered: WalletClient;
+	let other: WalletClient;
+	let newWallet: WalletClient; // For generating a fresh wallet
 
-  beforeEach(async function () {
-    const networkConnection = await network.connect();
-    viem = networkConnection.viem;
-    publicClient = await viem.getPublicClient();
-    const wallets = await viem.getWalletClients();
-    [institution, student, employer, unregistered, other] = wallets;
-    credentialRegistry = await viem.deployContract("CredentialRegistry");
-  });
+	beforeEach(async function () {
+		const networkConnection = await network.connect();
+		viem = networkConnection.viem;
+		publicClient = await viem.getPublicClient();
+		const wallets = await viem.getWalletClients();
+		[institution, student, admin, unregistered, other, newWallet] = wallets;
 
-  describe("Basic Credential Verification", function () {
-    it("Should verify valid credential returns true", async function () {
-      // Register roles and issue credential
-      await credentialRegistry.write.registerRole([1], {
-        account: institution.account,
-      });
-      await credentialRegistry.write.registerRole([2], {
-        account: student.account,
-      });
+		// Deploy contract with admin
+		credentialRegistry = await viem.deployContract('CredentialRegistry', [
+			[admin.account!.address], // Array of admin addresses
+		]);
 
-      const cid = "QmValidCredentialTest";
+		// Set up institution - submit for verification and approve
+		await credentialRegistry.write.submitInstitutionForVerification(
+			['QmInitInstitution'],
+			{
+				account: institution.account,
+			}
+		);
+		await credentialRegistry.write.approveInstitution(
+			[institution.account!.address],
+			{
+				account: admin.account,
+			}
+		);
+		
+	});
+
+	describe("Basic Credential Verification", function () {
+		it("Should verify valid credential returns true", async function () {
+			const cid = "QmValidCredentialTest";
 
       // Issue credential
       const txHash = await credentialRegistry.write.issueCredential([
@@ -80,14 +92,6 @@ describe("Credential Verification Tests", function () {
     });
 
     it("Should verify revoked credential returns false", async function () {
-      // Register roles and issue credential
-      await credentialRegistry.write.registerRole([1], {
-        account: institution.account,
-      });
-      await credentialRegistry.write.registerRole([2], {
-        account: student.account,
-      });
-
       const cid = "QmRevokedCredentialTest";
 
       // Issue credential
@@ -133,14 +137,6 @@ describe("Credential Verification Tests", function () {
     });
 
     it("Should allow anyone to verify credentials (public function)", async function () {
-      // Register roles and issue credential
-      await credentialRegistry.write.registerRole([1], {
-        account: institution.account,
-      });
-      await credentialRegistry.write.registerRole([2], {
-        account: student.account,
-      });
-
       const cid = "QmPublicVerificationTest";
 
       // Issue credential
@@ -169,7 +165,7 @@ describe("Credential Verification Tests", function () {
       const verifyByEmployer = await credentialRegistry.read.verifyCredential(
         [credentialHash],
         {
-          account: employer.account,
+          account: other.account, // Using 'other' as employer
         }
       );
       const verifyByUnregistered =
@@ -207,14 +203,6 @@ describe("Credential Verification Tests", function () {
 
   describe("Credential Details Verification", function () {
     it("Should retrieve complete credential details via getCredential", async function () {
-      // Register roles and issue credential
-      await credentialRegistry.write.registerRole([1], {
-        account: institution.account,
-      });
-      await credentialRegistry.write.registerRole([2], {
-        account: student.account,
-      });
-
       const cid = "QmDetailedCredentialTest";
 
       // Issue credential
@@ -287,14 +275,6 @@ describe("Credential Verification Tests", function () {
     });
 
     it("Should show updated validity after revocation in getCredential", async function () {
-      // Register roles and issue credential
-      await credentialRegistry.write.registerRole([1], {
-        account: institution.account,
-      });
-      await credentialRegistry.write.registerRole([2], {
-        account: student.account,
-      });
-
       const cid = "QmRevocationDetailsTest";
 
       // Issue credential
