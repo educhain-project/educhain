@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -16,8 +16,11 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PlusIcon } from 'lucide-react'
+import { DownloadIcon, PlusIcon, UploadIcon } from 'lucide-react'
 import { toast } from 'sonner'
+// import removed: BatchCredential is not used
+import Papa from 'papaparse'
+import { pinata } from '@/lib/pinata'
 
 interface QuickIssueFormProps {
   isOpen: boolean
@@ -25,7 +28,13 @@ interface QuickIssueFormProps {
 }
 
 export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
+  // Remove unused batchCredential state
+  const [csvError, setCsvError] = useState('');
+  const [csvFile, setCsvFile] = useState<File | null>(null)
+    // Remove batchCredential state, use formData and errors only
+  const [isDragOver, setIsDragOver] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const [formData, setFormData] = useState({
     studentName: '',
     studentAddress: '',
@@ -36,6 +45,39 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
     studentAddress: '',
     credentialName: '',
   })
+  const validateBatchField = (field: string, value: string) => {
+    let error = ''
+
+    switch (field) {
+      case 'studentName':
+        if (!value.trim()) {
+          error = 'Required'
+        } else if (value.trim().length < 2) {
+          error = 'Min 2 chars'
+        }
+        break
+      case 'studentAddress':
+        if (!value.trim()) {
+          error = 'Required'
+        } else if (!value.startsWith('0x')) {
+          error = 'Must start with 0x'
+        } else if (value.length !== 42) {
+          error = 'Must be 42 chars'
+        } else if (!/^0x[a-fA-F0-9]{40}$/.test(value)) {
+          error = 'Invalid hex'
+        }
+        break
+      case 'credentialName':
+        if (!value.trim()) {
+          error = 'Required'
+        } else if (value.trim().length < 5) {
+          error = 'Min 5 chars'
+        }
+        break
+    }
+
+    return error
+  }
 
   const validateField = (field: string, value: string) => {
     let error = ''
@@ -73,9 +115,101 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
       [field]: error,
     }))
 
-    return error === ''
+    return error ===
+     ''
+  }
+    const validateCsvFile = (file: File): string | null => {
+    if (!file) return 'No file selected'
+    // if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
+    //   return 'Only CSV files are allowed'
+    // }
+    if (file.size > 5 * 1024 * 1024) {
+      return 'File size must be less than 5MB'
+    }
+    return null
+  }
+  
+  const handleCsvFileSelect = (file: File) => {
+    const error = validateCsvFile(file)
+    if (error) {
+      setCsvError(error)
+      setCsvFile(null)
+      return;
+    }
+
+    setCsvError('');
+    setCsvFile(file);
+
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: (results) => {
+        const parsedData = results.data as Record<string, string>[];
+
+        if (parsedData.length === 0) {
+          setCsvError('CSV file is empty');
+          return;
+        }
+
+        const requiredColumns = [
+          'studentName',
+          'studentAddress',
+          'credentialName',
+        ];
+        const fileColumns = Object.keys(parsedData[0] || {});
+        const missingColumns = requiredColumns.filter(
+          (col) => !fileColumns.includes(col)
+        );
+
+        if (missingColumns.length > 0) {
+          setCsvError(`Missing required columns: ${missingColumns.join(', ')}`);
+          return;
+        }
+
+        // Only use the first row for formData and errors
+        const row = parsedData[0];
+        setFormData({
+          studentName: row.studentName?.trim() || '',
+          studentAddress: row.studentAddress?.trim() || '',
+          credentialName: row.credentialName?.trim() || '',
+        });
+        setErrors({
+          studentName: validateBatchField('studentName', row.studentName?.trim() || ''),
+          studentAddress: validateBatchField('studentAddress', row.studentAddress?.trim() || ''),
+          credentialName: validateBatchField('credentialName', row.credentialName?.trim() || ''),
+        });
+        toast.success('Loaded credential from CSV');
+      },
+      error: (error) => {
+        setCsvError('Failed to parse CSV file: ' + error.message);
+      },
+    });
+  }
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragOver(true)
   }
 
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragOver(false)
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragOver(false)
+    const file = e.dataTransfer.files[0]
+    if (file) {
+      handleCsvFileSelect(file)
+    }
+  }
+
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      handleCsvFileSelect(file)
+    }
+  }
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -84,12 +218,49 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
     validateField(field, value)
   }
 
+    const downloadCsvTemplate = () => {
+    const csvContent =
+      'studentName,studentAddress,credentialName\nJohn Doe,0x1234567890123456789012345678901234567890,Bachelor of Science in Computer Science\nJane Smith,0x0987654321098765432109876543210987654321,Master of Business Administration'
+    const blob = new Blob([csvContent], { type: 'text/csv' })
+    const url = window.URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'credentials_template.csv'
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    window.URL.revokeObjectURL(url)
+  }
+
   const isFormValid = () => {
     const hasErrors = Object.values(errors).some((error) => error !== '')
     const hasEmptyFields = Object.values(formData).some(
       (value) => !value.trim()
     )
     return !hasErrors && !hasEmptyFields
+  }
+  const uploadFile = async () => {
+    if (!csvFile) {
+      alert('No file selected')
+      return
+    }
+
+    try {
+      const urlRequest = await fetch('/api/url') // Fetches the temporary upload URL
+      const urlResponse = await urlRequest.json()
+      const upload = await pinata.upload.public.file(csvFile).url(urlResponse.url)
+      // Assume upload returns an object with a 'cid' property
+
+      // If you want to use the uploaded CID, you can get it from the upload response
+      // Example: const uploadedCid = upload?.cid || upload?.IpfsHash || null;
+      // For now, just log upload and let user enter CID manually
+      console.log(upload)
+
+      console.log(upload)
+    } catch (e) {
+      console.log(e)
+      alert('Trouble uploading file')
+    }
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -109,6 +280,15 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
         onOpenChange(false)
       } else {
         toast.error('Failed to issue credential. Please try again.')
+      }
+  // No batchCredential state
+      setCsvFile(null)
+      setCsvError('')
+      onOpenChange(false)
+      uploadFile()
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
       }
     } catch {
       toast.error('An error occurred while issuing credential')
@@ -141,6 +321,83 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* CSV Upload Section */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <Label>CSV Upload</Label>
+              <Button variant="outline" size="sm" onClick={downloadCsvTemplate}>
+                <DownloadIcon className="h-4 w-4 mr-2" />
+                Download Template
+              </Button>
+            </div>
+
+            <div
+              className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+                csvError
+                  ? 'border-red-300 bg-red-50'
+                  : isDragOver
+                    ? 'border-blue-400 bg-blue-50'
+                    : csvFile
+                      ? 'border-green-300 bg-green-50'
+                      : 'border-gray-300'
+              }`}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv"
+                onChange={handleFileInputChange}
+                className="hidden"
+              />
+
+              {csvFile ? (
+                <div className="space-y-2">
+                  <UploadIcon className="mx-auto h-8 w-8 text-green-500" />
+                  <p className="text-sm font-medium text-green-700">
+                    {csvFile.name}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    {(csvFile.size / 1024).toFixed(2)} KB
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      
+                      setCsvFile(null)
+                      setCsvError('')
+                      // removed: setBatchCredential(null)
+                      if (fileInputRef.current) fileInputRef.current.value = ''
+                    }}
+                  >
+                    Remove file
+                  </Button>
+                </div>
+              ) : (
+                <div>
+                  <UploadIcon className="mx-auto h-8 w-8 text-gray-400" />
+                  <p className="mt-2 text-sm text-gray-600">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="font-medium text-blue-600 hover:text-blue-500"
+                    >
+                      Click to upload
+                    </button>{' '}
+                    or drag and drop CSV file
+                  </p>
+                  <p className="text-xs text-gray-500">CSV up to 5MB</p>
+                </div>
+              )}
+            </div>
+
+            {csvError && <p className="text-sm text-red-600">{csvError}</p>}
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="studentName">Student Name</Label>
             <Input

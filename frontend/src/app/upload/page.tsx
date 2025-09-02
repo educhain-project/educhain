@@ -1,8 +1,8 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { pinata } from '@/lib/pinata'
 import { Button } from '@/components/ui/button'
+import { pinata } from '@/lib/pinata'
 
 export default function UploadPage() {
   const [file, setFile] = useState<File>()
