@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 import Papa from 'papaparse'
 import { BatchCredentialsTable } from './batch-credentials-table'
 import type { BatchCredential } from '@/types'
+import { pinata } from '@/lib/pinata'
 
 interface BatchIssueModalProps {
   isOpen: boolean
@@ -255,16 +256,41 @@ export function BatchIssueModal({
     )
   }
 
-  const handleBatchSubmit = async () => {
-    if (!isBatchFormValid()) {
-      toast.error('Please fix all errors before submitting')
-      return
+  const uploadFile = async () => {
+    toast.info('uploadFile called')
+    console.log('uploadFile called, csvFile:', csvFile)
+    if (!csvFile) {
+      toast.error('No file selected for upload')
+      return false
     }
-
-    setIsBatchSubmitting(true)
-    setBatchProgress(0)
-
     try {
+      const urlRequest = await fetch('/api/url') // Fetches the temporary upload URL
+      const urlResponse = await urlRequest.json()
+      const upload = await pinata.upload.public
+        .file(csvFile)
+        .url(urlResponse.url)
+      console.log('Pinata upload result:', upload)
+      return true
+    } catch (e) {
+      console.log(e)
+      toast.error('Trouble uploading file')
+      return false
+    }
+  }
+
+  const handleBatchSubmit = async () => {
+    console.log('handleBatchSubmit called')
+    toast.info('handleBatchSubmit called')
+    try {
+      if (!isBatchFormValid()) {
+        toast.error('Please fix all errors before submitting')
+        console.log('Batch form not valid')
+        return
+      }
+
+      setIsBatchSubmitting(true)
+      setBatchProgress(0)
+
       const totalCredentials = batchCredentials.length
       let successCount = 0
       let failureCount = 0
@@ -285,6 +311,14 @@ export function BatchIssueModal({
         description: `${successCount} credentials issued successfully${failureCount > 0 ? `, ${failureCount} failed` : ''}`,
       })
 
+      toast.info('Starting uploadFile from handleBatchSubmit')
+      console.log('Calling uploadFile from handleBatchSubmit')
+      const uploaded = await uploadFile()
+      console.log('uploaded result:', uploaded)
+      if (!uploaded) {
+        console.log('Upload failed, aborting clear')
+        return
+      }
       setBatchCredentials([])
       setCsvFile(null)
       setCsvError('')
@@ -294,7 +328,8 @@ export function BatchIssueModal({
       if (fileInputRef.current) {
         fileInputRef.current.value = ''
       }
-    } catch {
+    } catch (err) {
+      console.log('Error in handleBatchSubmit:', err)
       toast.error('Batch processing failed', {
         description: 'Please try again later',
       })

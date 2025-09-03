@@ -29,9 +29,9 @@ interface QuickIssueFormProps {
 
 export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
   // Remove unused batchCredential state
-  const [csvError, setCsvError] = useState('');
+  const [csvError, setCsvError] = useState('')
   const [csvFile, setCsvFile] = useState<File | null>(null)
-    // Remove batchCredential state, use formData and errors only
+  // Remove batchCredential state, use formData and errors only
   const [isDragOver, setIsDragOver] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -115,10 +115,9 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
       [field]: error,
     }))
 
-    return error ===
-     ''
+    return error === ''
   }
-    const validateCsvFile = (file: File): string | null => {
+  const validateCsvFile = (file: File): string | null => {
     if (!file) return 'No file selected'
     // if (file.type !== 'text/csv' && !file.name.endsWith('.csv')) {
     //   return 'Only CSV files are allowed'
@@ -128,62 +127,71 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
     }
     return null
   }
-  
+
   const handleCsvFileSelect = (file: File) => {
     const error = validateCsvFile(file)
     if (error) {
       setCsvError(error)
       setCsvFile(null)
-      return;
+      return
     }
 
-    setCsvError('');
-    setCsvFile(file);
+    setCsvError('')
+    setCsvFile(file)
 
     Papa.parse(file, {
       header: true,
       skipEmptyLines: true,
       complete: (results) => {
-        const parsedData = results.data as Record<string, string>[];
+        const parsedData = results.data as Record<string, string>[]
 
         if (parsedData.length === 0) {
-          setCsvError('CSV file is empty');
-          return;
+          setCsvError('CSV file is empty')
+          return
         }
 
         const requiredColumns = [
           'studentName',
           'studentAddress',
           'credentialName',
-        ];
-        const fileColumns = Object.keys(parsedData[0] || {});
+        ]
+        const fileColumns = Object.keys(parsedData[0] || {})
         const missingColumns = requiredColumns.filter(
           (col) => !fileColumns.includes(col)
-        );
+        )
 
         if (missingColumns.length > 0) {
-          setCsvError(`Missing required columns: ${missingColumns.join(', ')}`);
-          return;
+          setCsvError(`Missing required columns: ${missingColumns.join(', ')}`)
+          return
         }
 
         // Only use the first row for formData and errors
-        const row = parsedData[0];
+        const row = parsedData[0]
         setFormData({
           studentName: row.studentName?.trim() || '',
           studentAddress: row.studentAddress?.trim() || '',
           credentialName: row.credentialName?.trim() || '',
-        });
+        })
         setErrors({
-          studentName: validateBatchField('studentName', row.studentName?.trim() || ''),
-          studentAddress: validateBatchField('studentAddress', row.studentAddress?.trim() || ''),
-          credentialName: validateBatchField('credentialName', row.credentialName?.trim() || ''),
-        });
-        toast.success('Loaded credential from CSV');
+          studentName: validateBatchField(
+            'studentName',
+            row.studentName?.trim() || ''
+          ),
+          studentAddress: validateBatchField(
+            'studentAddress',
+            row.studentAddress?.trim() || ''
+          ),
+          credentialName: validateBatchField(
+            'credentialName',
+            row.credentialName?.trim() || ''
+          ),
+        })
+        toast.success('Loaded credential from CSV')
       },
       error: (error) => {
-        setCsvError('Failed to parse CSV file: ' + error.message);
+        setCsvError('Failed to parse CSV file: ' + error.message)
       },
-    });
+    })
   }
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
@@ -218,7 +226,7 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
     validateField(field, value)
   }
 
-    const downloadCsvTemplate = () => {
+  const downloadCsvTemplate = () => {
     const csvContent =
       'studentName,studentAddress,credentialName\nJohn Doe,0x1234567890123456789012345678901234567890,Bachelor of Science in Computer Science\nJane Smith,0x0987654321098765432109876543210987654321,Master of Business Administration'
     const blob = new Blob([csvContent], { type: 'text/csv' })
@@ -248,7 +256,9 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
     try {
       const urlRequest = await fetch('/api/url') // Fetches the temporary upload URL
       const urlResponse = await urlRequest.json()
-      const upload = await pinata.upload.public.file(csvFile).url(urlResponse.url)
+      const upload = await pinata.upload.public
+        .file(csvFile)
+        .url(urlResponse.url)
       // Assume upload returns an object with a 'cid' property
 
       // If you want to use the uploaded CID, you can get it from the upload response
@@ -281,7 +291,7 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
       } else {
         toast.error('Failed to issue credential. Please try again.')
       }
-  // No batchCredential state
+      // No batchCredential state
       setCsvFile(null)
       setCsvError('')
       onOpenChange(false)
@@ -367,7 +377,6 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      
                       setCsvFile(null)
                       setCsvError('')
                       // removed: setBatchCredential(null)

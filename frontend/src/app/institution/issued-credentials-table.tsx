@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Credential } from '@/types'
+import { pinata } from '@/lib/pinata'
 
 interface IssuedCredentialsTableProps {
   credentials: Credential[]
@@ -34,6 +35,7 @@ export function IssuedCredentialsTable({
 }: IssuedCredentialsTableProps) {
   const [credentialSearch, setCredentialSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
   const itemsPerPage = 10
 
   // Filter credentials based on search
@@ -94,7 +96,10 @@ export function IssuedCredentialsTable({
     }
   }
 
-  const handleDownloadCredential = (credential: Credential) => {
+  const handleDownloadCredential = async (credential: Credential) => {
+    const fileId = credential.id || credential.ipfsHash
+    const url = await pinata.gateways.public.convert(fileId)
+    setDownloadUrl(url)
     toast.success(`Downloaded credential for ${credential.studentName}`)
   }
 
@@ -172,6 +177,18 @@ export function IssuedCredentialsTable({
                             size="sm"
                             onClick={() => handleDownloadCredential(credential)}
                           >
+                            {downloadUrl && (
+                              <p className="text-xs text-gray-500">
+                                PDF ready:{' '}
+                                <a
+                                  href={downloadUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {downloadUrl}
+                                </a>
+                              </p>
+                            )}
                             <DownloadIcon className="h-4 w-4" />
                           </Button>
                         </div>

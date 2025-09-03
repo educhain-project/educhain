@@ -5,69 +5,11 @@ import { Button } from '@/components/ui/button'
 import { pinata } from '@/lib/pinata'
 
 export default function UploadPage() {
-  const [file, setFile] = useState<File>()
-  const [uploading, setUploading] = useState(false)
   const [cid, setCid] = useState<string>('')
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  const handleButtonClick = () => {
-    inputRef.current?.click() // Opens the hidden file picker
-  }
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setFile(e.target.files[0])
-    }
-  }
-
-  const uploadFile = async () => {
-    if (!file) {
-      alert('No file selected')
-      return
-    }
-
-    try {
-      setUploading(true)
-      const urlRequest = await fetch('/api/url') // Fetches the temporary upload URL
-      const urlResponse = await urlRequest.json()
-      const upload = await pinata.upload.public.file(file).url(urlResponse.url)
-      // Assume upload returns an object with a 'cid' property
-
-      // If you want to use the uploaded CID, you can get it from the upload response
-      // Example: const uploadedCid = upload?.cid || upload?.IpfsHash || null;
-      // For now, just log upload and let user enter CID manually
-      console.log(upload)
-
-      console.log(upload)
-    } catch (e) {
-      console.log(e)
-      alert('Trouble uploading file')
-    } finally {
-      setUploading(false)
-    }
-  }
 
   return (
     <main className="w-full min-h-screen flex flex-col justify-center items-center gap-4">
-      {/* Hidden input */}
-      <input
-        ref={inputRef}
-        type="file"
-        onChange={handleChange}
-        className="hidden"
-      />
-
-      {/* Button to open file picker */}
-      <Button type="button" onClick={handleButtonClick}>
-        {file ? `Selected: ${file.name}` : 'Choose File'}
-      </Button>
-
-      {/* Upload button */}
-      <Button type="button" disabled={uploading || !file} onClick={uploadFile}>
-        {uploading ? 'Uploading...' : 'Upload'}
-      </Button>
-
       {/* Input for CID and button to convert/download */}
       <div className="flex flex-col items-center gap-2 w-full max-w-xs">
         <input

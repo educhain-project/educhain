@@ -43,8 +43,9 @@ export interface Credential {
   issueDate: Date
   expiryDate?: Date
   status: CredentialStatus
+  cid: string
   documentUrl?: string
-  ipfsHash?: string
+  ipfsHash: string
   verificationUrl?: string
   grade?: string
   credits?: number

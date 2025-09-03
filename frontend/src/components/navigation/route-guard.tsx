@@ -13,7 +13,6 @@ export function RouteGuard({ children }: RouteGuardProps) {
   const pathname = usePathname()
   const { userRole, isConnected } = useUserRole()
 
-
   // useEffect(() => {
   //   // Define protected routes and their required roles
   //   const routePermissions: Record<string, string[]> = {
@@ -75,7 +74,6 @@ export function RouteGuard({ children }: RouteGuardProps) {
   //     }
   //   }
   // }, [isConnected, userRole, pathname, router])
-
 
   return <>{children}</>
 }
