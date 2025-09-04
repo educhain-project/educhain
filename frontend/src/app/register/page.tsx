@@ -16,12 +16,20 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import type { InstitutionRegistrationData } from '@/types'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import type { RegistrationData } from '@/types'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
 const ACCEPTED_FILE_TYPES = ['application/pdf']
 
 const registrationSchema = z.object({
+  role: z.enum(['institution', 'employer']),
   institutionName: z
     .string()
     .min(2, 'Institution name must be at least 2 characters')
@@ -49,6 +57,7 @@ export default function RegisterPage() {
   const form = useForm<RegistrationFormData>({
     resolver: zodResolver(registrationSchema),
     defaultValues: {
+      role: 'institution',
       institutionName: '',
       contactEmail: '',
       website: '',
@@ -133,10 +142,13 @@ export default function RegisterPage() {
     try {
       // Simulate registration submission (prepare for smart contract integration)
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const registrationData: InstitutionRegistrationData = {
-        ...data,
+      const registrationData: RegistrationData = {
+        institutionName: data.institutionName,
+        contactEmail: data.contactEmail,
+        website: data.website,
         document: selectedFile,
         walletAddress: address!,
+        role: data.role,
       }
 
       // Mock submission delay
@@ -167,7 +179,9 @@ export default function RegisterPage() {
   return (
     <div className="container mx-auto py-8">
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">Register as Institution</h1>
+        <h1 className="text-3xl font-bold mb-2">
+          {`Register as ${form.watch('role') === 'employer' ? 'Employer' : 'Institution'}`}
+        </h1>
         <p className="text-gray-600 mb-8">
           Join Educhain to issue verified academic credentials on the
           blockchain.
@@ -176,6 +190,30 @@ export default function RegisterPage() {
         <div className="bg-white p-6 rounded-lg shadow-sm border">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <FormField
+                control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Registering as</FormLabel>
+                    <Select
+                      onValueChange={field.onChange}
+                      defaultValue={field.value}
+                    >
+                      <FormControl>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select role" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="institution">Institution</SelectItem>
+                        <SelectItem value="employer">Employer</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField
                 control={form.control}
                 name="institutionName"
@@ -347,8 +385,8 @@ export default function RegisterPage() {
                       </h3>
                       <div className="mt-2 text-sm text-red-700">
                         <p>
-                          Please connect your institutional wallet to submit
-                          this registration.
+                          Please connect your wallet to submit this
+                          registration.
                         </p>
                       </div>
                     </div>

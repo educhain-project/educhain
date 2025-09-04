@@ -26,7 +26,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
     const publicRoutes = ['/verify', '/register']
 
     // Define role-specific users (not guest)
-    const roleSpecificUsers = ['admin', 'institution', 'student']
+    const roleSpecificUsers = ['admin', 'institution', 'student', 'employer']
 
     // Check if current path requires specific role
     const requiredRoles = Object.entries(routePermissions).find(([route]) =>
@@ -51,7 +51,9 @@ export function RouteGuard({ children }: RouteGuardProps) {
             ? '/admin'
             : userRole === 'institution'
               ? '/institution'
-              : '/student'
+              : userRole === 'student'
+                ? '/student'
+                : '/verify'
         router.push(dashboardRoute)
         return
       }

@@ -1,6 +1,6 @@
 // Essential types for the Educhain application
 
-export type UserRole = 'admin' | 'institution' | 'student' | 'guest'
+export type UserRole = 'admin' | 'institution' | 'employer' | 'student' | 'guest'
 
 export type WalletAddress = `0x${string}`
 
@@ -68,6 +68,12 @@ export interface InstitutionRegistrationData {
   website: string
   document?: File
   walletAddress: WalletAddress
+}
+
+export type RegistrationRole = 'institution' | 'employer'
+
+export interface RegistrationData extends InstitutionRegistrationData {
+  role: RegistrationRole
 }
 
 export interface InstitutionRegistrationRequest

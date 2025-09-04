@@ -69,7 +69,7 @@ export default function Home() {
                     size="lg"
                     className="w-full sm:w-auto text-lg px-8 py-4 h-auto shadow-lg hover:shadow-xl transition-all duration-300 group-hover:scale-105"
                   >
-                    Register As Institution
+                    Register
                   </Button>
                 </Link>
               </div>

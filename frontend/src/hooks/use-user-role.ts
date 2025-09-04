@@ -22,6 +22,7 @@ export function useUserRole() {
   const isAdmin = userRole === 'admin'
   const isInstitution = userRole === 'institution'
   const isStudent = userRole === 'student'
+  const isEmployer = userRole === 'employer'
   const isGuest = userRole === 'guest'
 
   const canAccessRoute = (requiredRole?: UserRole | UserRole[]) => {
@@ -42,6 +43,8 @@ export function useUserRole() {
         return '/institution'
       case 'student':
         return '/student'
+      case 'employer':
+        return '/verify' // TODO: change to employer page later on
       default:
         return '/verify'
     }
@@ -52,6 +55,7 @@ export function useUserRole() {
     isAdmin,
     isInstitution,
     isStudent,
+    isEmployer,
     isGuest,
     isConnected,
     address,
