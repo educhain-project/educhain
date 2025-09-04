@@ -4,6 +4,7 @@ import type {
   Institution,
   InstitutionRegistrationRequest,
   Credential,
+  Employer,
 } from '@/types'
 
 export const mockUsers: User[] = [
@@ -201,5 +202,45 @@ export const mockCredentials: Credential[] = [
     status: 'issued',
     grade: 'A+',
     credits: 12,
+  },
+]
+
+
+// Mock employers for application submissions
+export const mockEmployers: Employer[] = [
+  {
+    id: 'emp-1',
+    name: 'Google',
+    email: 'careers@google.com',
+    website: 'https://careers.google.com',
+    walletAddress: '0x1111111111111111111111111111111111111111',
+  },
+  {
+    id: 'emp-2',
+    name: 'Microsoft',
+    email: 'careers@microsoft.com',
+    website: 'https://careers.microsoft.com',
+    walletAddress: '0x2222222222222222222222222222222222222222',
+  },
+  {
+    id: 'emp-3',
+    name: 'Amazon Web Services',
+    email: 'careers@amazon.com',
+    website: 'https://aws.amazon.com/careers/',
+    walletAddress: '0x3333333333333333333333333333333333333333',
+  },
+  {
+    id: 'emp-4',
+    name: 'Meta',
+    email: 'careers@fb.com',
+    website: 'https://www.metacareers.com',
+    walletAddress: '0x4444444444444444444444444444444444444444',
+  },
+  {
+    id: 'emp-5',
+    name: 'OpenAI',
+    email: 'careers@openai.com',
+    website: 'https://openai.com/careers',
+    walletAddress: '0x5555555555555555555555555555555555555555',
   },
 ]

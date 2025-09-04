@@ -28,6 +28,14 @@ export interface Institution {
   documentUrl?: string
   description?: string
 }
+export interface Employer {
+  id: string
+  name: string
+  email: string
+  website: string
+  walletAddress: WalletAddress
+  description?: string
+}
 
 export type CredentialStatus = 'issued' | 'revoked' | 'expired'
 

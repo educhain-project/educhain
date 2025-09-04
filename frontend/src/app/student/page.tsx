@@ -25,9 +25,11 @@ import {
   SearchIcon,
   CalendarIcon,
   FileTextIcon,
+  BriefcaseIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Credential } from '@/types'
+import StudentApplicationModal from './application-modal'
 
 export default function StudentPage() {
   // Mock student wallet address (in real app, this would come from wallet connection)
@@ -37,6 +39,9 @@ export default function StudentPage() {
   const [credentialSearch, setCredentialSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 10
+
+  // Application modal
+  const [isApplicationOpen, setIsApplicationOpen] = useState(false)
 
   // Filter credentials for this student
   const studentCredentials = mockCredentials
@@ -116,11 +121,17 @@ export default function StudentPage() {
 
   return (
     <div className="container mx-auto py-6 space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Student Dashboard</h1>
-        <p className="text-muted-foreground">
-          View and manage your academic credentials
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Student Dashboard</h1>
+          <p className="text-muted-foreground">
+            View and manage your academic credentials
+          </p>
+        </div>
+        <Button onClick={() => setIsApplicationOpen(true)} className="gap-2">
+          <BriefcaseIcon className="h-4 w-4" />
+          Submit Application
+        </Button>
       </div>
 
       {/* Dashboard Overview */}
@@ -295,6 +306,12 @@ export default function StudentPage() {
           </CardContent>
         </Card>
       </div>
+
+      <StudentApplicationModal
+        isOpen={isApplicationOpen}
+        onOpenChange={setIsApplicationOpen}
+        studentCredentials={studentCredentials}
+      />
     </div>
   )
 }
