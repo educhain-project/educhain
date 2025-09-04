@@ -5,6 +5,7 @@ import type {
   InstitutionRegistrationRequest,
   Credential,
   Employer,
+  StudentApplication,
 } from '@/types'
 
 export const mockUsers: User[] = [
@@ -242,5 +243,53 @@ export const mockEmployers: Employer[] = [
     email: 'careers@openai.com',
     website: 'https://openai.com/careers',
     walletAddress: '0x5555555555555555555555555555555555555555',
+  },
+]
+
+
+// Mock student applications (submitted job applications by students)
+export const mockStudentApplications: StudentApplication[] = [
+  {
+    id: 'app-1',
+    studentAddress: '0xstudent1234567890123456789012345678901234',
+    employerId: 'emp-1',
+    employerName: 'Google',
+    dateSent: new Date('2024-02-01'),
+    attachedCredentialIds: ['cred-1', 'cred-3'],
+    attachedCredentialNames: [
+      'Bachelor of Science in Computer Science',
+      'Certificate in Machine Learning',
+    ],
+    resumeFileName: 'Alice_Johnson_Resume.pdf',
+    resumeUrl:
+      'data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFszIDAgUl0KL0NvdW50IDEKPD4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAyIDAgUgovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA0IDAgUgo+Pgo+PgovTWVkaWFCb3ggWzAgMCA2MTIgNzkyXQovQ29udGVudHMgNSAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL0ZvbnQKL1N1YnR5cGUgL1R5cGUxCi9CYXNlRm9udCAvSGVsdmV0aWNhCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9MZW5ndGggNDQKPj4Kc3RyZWFtCkJUCi9GMSAyNCBUZgo1MCA3MDAgVGQKKENyZWRlbnRpYWwgUERGKSBUagpFVApzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZgowMDAwMDAwMDE1IDAwMDAwIG4KMDAwMDAwMDA2NiAwMDAwMCBuCjAwMDAwMDAxMjUgMDAwMDAgbgowMDAwMDAwMjc5IDAwMDAwIG4KMDAwMDAwMDM3NiAwMDAwMCBuCnRyYWlsZXIKPDwKL1NpemUgNgovUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKNDcwCiUlRU9G',
+  },
+  {
+    id: 'app-2',
+    studentAddress: '0xstudent1234567890123456789012345678901234',
+    employerId: 'emp-2',
+    employerName: 'Microsoft',
+    dateSent: new Date('2024-03-12'),
+    attachedCredentialIds: ['cred-2'],
+    attachedCredentialNames: ['Master of Business Administration'],
+    resumeFileName: 'Alice_Johnson_Resume_v2.pdf',
+    resumeUrl:
+      'data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFszIDAgUl0KL0NvdW50IDEKPD4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAyIDAgUgovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA0IDAgUgo+Pgo+PgovTWVkaWFCb3ggWzAgMCA2MTIgNzkyXQovQ29udGVudHMgNSAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL0ZvbnQKL1N1YnR5cGUgL1R5cGUxCi9CYXNlRm9udCAvSGVsdmV0aWNhCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9MZW5ndGggNDQKPj4Kc3RyZWFtCkJUCi9GMSAyNCBUZgo1MCA3MDAgVGQKKENWIFBERiAtIFZlcnNpb24gMikgVGoKRVQKc3RyZWFtCmVuZG9iagp4cmVmCjAgNgowMDAwMDAwMDAwIDY1NTM1IGYKMDAwMDAwMDAxNSAwMDAwMCBuCjAwMDAwMDAwNjYgMDAwMDAgbgowMDAwMDAwMTI1IDAwMDAwIG4KMDAwMDAwMDI3OSAwMDAwMCBuCjAwMDAwMDAzNzYgMDAwMDAgbgp0cmFpbGVyCjw8Ci9TaXplIDYKL1Jvb3QgMSAwIFIKPj4Kc3RhcnR4cmVmCjQ3MAolJUVPRg==',
+  },
+  {
+    id: 'app-3',
+    studentAddress: '0xstudent1234567890123456789012345678901234',
+    employerId: 'emp-5',
+    employerName: 'OpenAI',
+    dateSent: new Date('2024-05-25'),
+    attachedCredentialIds: ['cred-1', 'cred-2', 'cred-3'],
+    attachedCredentialNames: [
+      'Bachelor of Science in Computer Science',
+      'Master of Business Administration',
+      'Certificate in Machine Learning',
+    ],
+    resumeFileName: 'Alice_Johnson_Resume_OpenAI.pdf',
+    resumeUrl:
+      'data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFszIDAgUl0KL0NvdW50IDEKPD4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAyIDAgUgovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA0IDAgUgo+Pgo+PgovTWVkaWFCb3ggWzAgMCA2MTIgNzkyXQovQ29udGVudHMgNSAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL0ZvbnQKL1N1YnR5cGUgL1R5cGUxCi9CYXNlRm9udCAvSGVsdmV0aWNhCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9MZW5ndGggNDQKPj4Kc3RyZWFtCkJUCi9GMSAyNCBUZgo1MCA3MDAgVGQKKENWIFBERiAtIE9wZW5BSSkuIFRhZwpFVApzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZgowMDAwMDAwMDE1IDAwMDAwIG4KMDAwMDAwMDA2NiAwMDAwMCBuCjAwMDAwMDAxMjUgMDAwMDAgbgowMDAwMDAwMjc5IDAwMDAwIG4KMDAwMDAwMDM3NiAwMDAwMCBuCnRyYWlsZXIKPDwKL1NpemUgNgovUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKNDcwCiUlRU9G',
   },
 ]

@@ -57,6 +57,17 @@ export interface Credential {
   grade?: string
   credits?: number
 }
+export interface StudentApplication {
+  id: string
+  studentAddress: WalletAddress
+  employerId: string
+  employerName: string
+  dateSent: Date
+  attachedCredentialIds: string[]
+  attachedCredentialNames: string[]
+  resumeFileName: string
+  resumeUrl?: string
+}
 
 export interface BatchCredential {
   id: string
