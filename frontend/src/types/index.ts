@@ -1,6 +1,11 @@
 // Essential types for the Educhain application
 
-export type UserRole = 'admin' | 'institution' | 'employer' | 'student' | 'guest'
+export type UserRole =
+  | 'admin'
+  | 'institution'
+  | 'employer'
+  | 'student'
+  | 'guest'
 
 export type WalletAddress = `0x${string}`
 
@@ -67,6 +72,7 @@ export interface StudentApplication {
   attachedCredentialNames: string[]
   resumeFileName: string
   resumeUrl?: string
+  status: 'pending' | 'verified' | 'refuted'
 }
 
 export interface BatchCredential {

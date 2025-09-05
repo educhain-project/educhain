@@ -18,6 +18,7 @@ import {
 import { CalendarIcon, DownloadIcon, EyeIcon, FileTextIcon } from 'lucide-react'
 import type { StudentApplication } from '@/types'
 import { toast } from 'sonner'
+import { Badge } from '@/components/ui/badge'
 
 type Props = {
   applications: StudentApplication[]
@@ -92,6 +93,7 @@ export default function ApplicationsSection({ applications }: Props) {
                   <TableHead>Employer</TableHead>
                   <TableHead>Date Sent</TableHead>
                   <TableHead>Attached Credentials</TableHead>
+                  <TableHead>Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -113,6 +115,20 @@ export default function ApplicationsSection({ applications }: Props) {
                           <div key={idx}>{cred}</div>
                         ))}
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          app.status === 'verified'
+                            ? 'secondary'
+                            : app.status === 'refuted'
+                              ? 'destructive'
+                              : 'outline'
+                        }
+                      >
+                        {app.status.charAt(0).toUpperCase() +
+                          app.status.slice(1)}
+                      </Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
