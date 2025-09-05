@@ -41,11 +41,22 @@ export function BatchVerificationTable({
         <Label>Verification Results ({batchItems.length} items)</Label>
         <Button
           onClick={handleBatchVerification}
-          disabled={isBatchVerifying}
+          disabled={
+            isBatchVerifying ||
+            (batchItems.length > 0 &&
+              batchItems.every(
+                (item) => item.status && item.status !== 'pending'
+              ))
+          }
           size="sm"
         >
           {isBatchVerifying
             ? `Verifying... ${batchProgress}%`
+            : batchItems.length > 0 &&
+              batchItems.every(
+                (item) => item.status && item.status !== 'pending'
+              )
+            ? 'Verification Completed'
             : 'Start Verification'}
         </Button>
       </div>
@@ -59,7 +70,7 @@ export function BatchVerificationTable({
                 <div className="col-span-3">Student Name</div>
                 <div className="col-span-4">Credential Name</div>
                 <div className="col-span-3">Status</div>
-                <div className="col-span-2">Result</div>
+                <div className="col-span-2">Verify Link</div>
               </div>
             </div>
 
@@ -91,8 +102,19 @@ export function BatchVerificationTable({
                           : 'Failed'}
                     </span>
                   </div>
-                  <div className="col-span-2 text-sm text-gray-600">
-                    {item.result || '-'}
+                  <div className="col-span-2 text-sm">
+                    {item.verificationLink ? (
+                      <a
+                        href={item.verificationLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-700 underline"
+                      >
+                        Verify
+                      </a>
+                    ) : (
+                      '-'
+                    )}
                   </div>
                 </div>
               ))}

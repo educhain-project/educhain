@@ -40,9 +40,6 @@ export default function VerifyPage() {
               ? {
                   ...item,
                   status: isVerified ? 'verified' : 'failed',
-                  result: isVerified
-                    ? 'Valid credential'
-                    : 'Verification failed',
                 }
               : item
           )

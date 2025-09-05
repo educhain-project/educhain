@@ -4,5 +4,4 @@ export interface BatchVerificationItem {
   credentialName: string
   verificationLink: string
   status?: 'pending' | 'verified' | 'failed'
-  result?: string
 }
