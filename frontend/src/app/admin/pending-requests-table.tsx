@@ -5,7 +5,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -23,7 +22,7 @@ interface PendingRequestsTableProps {
   onViewDetails: (request: InstitutionRegistrationRequest) => void
   onApproveRequest: (requestId: string) => void
   onRejectRequest: (requestId: string) => void
-  formatDate: (date: Date) => string
+  entityLabel: 'Institution' | 'Employer'
 }
 
 export function PendingRequestsTable({
@@ -31,24 +30,22 @@ export function PendingRequestsTable({
   onViewDetails,
   onApproveRequest,
   onRejectRequest,
-  formatDate,
+  entityLabel,
 }: PendingRequestsTableProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pending Institution Requests</CardTitle>
+        <CardTitle>{`Pending ${entityLabel} Requests`}</CardTitle>
         <CardDescription>
-          Review and approve institution registration requests
+          {`Review and approve ${entityLabel.toLowerCase()} registration requests`}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Institution</TableHead>
+              <TableHead>{entityLabel}</TableHead>
               <TableHead>Contact Email</TableHead>
-              <TableHead>Submitted</TableHead>
-              <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -72,18 +69,6 @@ export function PendingRequestsTable({
                   </div>
                 </TableCell>
                 <TableCell>{request.contactEmail}</TableCell>
-                <TableCell>{formatDate(request.submittedDate)}</TableCell>
-                <TableCell>
-                  <Badge
-                    variant={
-                      request.status === 'rejected'
-                        ? 'destructive'
-                        : 'secondary'
-                    }
-                  >
-                    {request.status}
-                  </Badge>
-                </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
                     <Button

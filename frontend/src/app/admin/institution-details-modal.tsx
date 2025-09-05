@@ -8,12 +8,12 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyIcon, ExternalLinkIcon } from 'lucide-react'
-import type { InstitutionRegistrationRequest, Institution } from '@/types'
+import type { InstitutionRegistrationRequest, Institution, Employer } from '@/types'
 
 interface InstitutionDetailsModalProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
-  selectedInstitution: InstitutionRegistrationRequest | Institution | null
+  selectedInstitution: InstitutionRegistrationRequest | Institution | Employer | null
   formatDate: (date: Date) => string
   onCopyToClipboard: (text: string) => void
 }
@@ -29,9 +29,9 @@ export function InstitutionDetailsModal({
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Institution Details</DialogTitle>
+          <DialogTitle>Organization Details</DialogTitle>
           <DialogDescription>
-            Complete information about the institution
+            Complete information about the organization
           </DialogDescription>
         </DialogHeader>
 
@@ -40,7 +40,7 @@ export function InstitutionDetailsModal({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-sm font-medium text-muted-foreground">
-                  Institution Name
+                  Organization Name
                 </label>
                 <p className="text-sm font-medium">
                   {'institutionName' in selectedInstitution
@@ -72,32 +72,36 @@ export function InstitutionDetailsModal({
                   <ExternalLinkIcon className="h-3 w-3" />
                 </a>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">
-                  Status
-                </label>
-                <div>
-                  <Badge
-                    variant={
-                      selectedInstitution.status === 'approved'
-                        ? 'default'
-                        : selectedInstitution.status === 'rejected'
-                          ? 'destructive'
-                          : 'secondary'
-                    }
-                  >
-                    {selectedInstitution.status}
-                  </Badge>
+              {'status' in selectedInstitution && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Status
+                  </label>
+                  <div>
+                    <Badge
+                      variant={
+                        selectedInstitution.status === 'approved'
+                          ? 'default'
+                          : selectedInstitution.status === 'rejected'
+                            ? 'destructive'
+                            : 'secondary'
+                      }
+                    >
+                      {selectedInstitution.status}
+                    </Badge>
+                  </div>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">
-                  Submitted Date
-                </label>
-                <p className="text-sm">
-                  {formatDate(selectedInstitution.submittedDate)}
-                </p>
-              </div>
+              )}
+              {'submittedDate' in selectedInstitution && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Submitted Date
+                  </label>
+                  <p className="text-sm">
+                    {formatDate(selectedInstitution.submittedDate)}
+                  </p>
+                </div>
+              )}
               {'approvedDate' in selectedInstitution &&
                 selectedInstitution.approvedDate && (
                   <div className="space-y-2">
@@ -143,24 +147,25 @@ export function InstitutionDetailsModal({
               </div>
             )}
 
-            {selectedInstitution.documentUrl && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">
-                  Accreditation Document
-                </label>
-                <div>
-                  <a
-                    href={selectedInstitution.documentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1"
-                  >
-                    View Document
-                    <ExternalLinkIcon className="h-3 w-3" />
-                  </a>
+            {'documentUrl' in selectedInstitution &&
+              selectedInstitution.documentUrl && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-muted-foreground">
+                    Accreditation Document
+                  </label>
+                  <div>
+                    <a
+                      href={selectedInstitution.documentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1"
+                    >
+                      View Document
+                      <ExternalLinkIcon className="h-3 w-3" />
+                    </a>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
 
             {'ipfsHash' in selectedInstitution &&
               selectedInstitution.ipfsHash && (

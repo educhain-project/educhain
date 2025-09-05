@@ -5,7 +5,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
   Table,
@@ -21,13 +20,11 @@ import type { Institution } from '@/types'
 interface ApprovedInstitutionsTableProps {
   filteredInstitutions: Institution[]
   onViewDetails: (institution: Institution) => void
-  formatDate: (date: Date) => string
 }
 
 export function ApprovedInstitutionsTable({
   filteredInstitutions,
   onViewDetails,
-  formatDate,
 }: ApprovedInstitutionsTableProps) {
   return (
     <Card>
@@ -43,8 +40,6 @@ export function ApprovedInstitutionsTable({
             <TableRow>
               <TableHead>Institution</TableHead>
               <TableHead>Contact Email</TableHead>
-              <TableHead>Approved Date</TableHead>
-              <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -68,14 +63,6 @@ export function ApprovedInstitutionsTable({
                   </div>
                 </TableCell>
                 <TableCell>{institution.email}</TableCell>
-                <TableCell>
-                  {institution.approvedDate
-                    ? formatDate(institution.approvedDate)
-                    : 'N/A'}
-                </TableCell>
-                <TableCell>
-                  <Badge variant="default">{institution.status}</Badge>
-                </TableCell>
                 <TableCell className="text-right">
                   <Button
                     variant="ghost"

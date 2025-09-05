@@ -40,6 +40,7 @@ export interface Employer {
   website: string
   walletAddress: WalletAddress
   description?: string
+  approvedDate?: Date
 }
 
 export type CredentialStatus = 'issued' | 'revoked' | 'expired'
@@ -109,4 +110,5 @@ export interface InstitutionRegistrationRequest
   documentUrl?: string
   ipfsHash?: string
   description?: string
+  role: RegistrationRole
 }
