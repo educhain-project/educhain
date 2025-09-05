@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Input } from '@/components/ui/input'
 import {
   Select,
   SelectContent,
@@ -41,6 +42,7 @@ export default function StudentApplicationModal({
   >(new Set())
   const [isDragOver, setIsDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [applicantName, setApplicantName] = useState('')
 
   const [errors, setErrors] = useState<{
     employerId?: string
@@ -192,6 +194,18 @@ export default function StudentApplicationModal({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Name */}
+          <div className="space-y-2">
+            <Label htmlFor="name">Name</Label>
+            <Input
+              id="name"
+              placeholder="Your full name"
+              value={applicantName}
+              onChange={(e) => setApplicantName(e.target.value)}
+              disabled={isSubmitting}
+            />
+          </div>
+
           {/* Employer */}
           <div className="space-y-2">
             <Label htmlFor="employer">Employer</Label>
