@@ -55,8 +55,10 @@ export function LoginToast() {
           })
         )
 
-        // Redirect to dashboard
-        router.push(dashboardRoute)
+        // Redirect to dashboard if not already there
+        if (!pathname.startsWith(dashboardRoute)) {
+          router.replace(dashboardRoute)
+        }
       }
     }
 
@@ -71,7 +73,7 @@ export function LoginToast() {
 
     // Update previous connection state
     previousConnectionState.current = isConnected
-  }, [isConnected, userRole, dashboardRoute, router])
+  }, [isConnected, userRole, dashboardRoute, router, pathname])
 
   useEffect(() => {
     // Check if user just logged in by looking at sessionStorage (for role-specific users)

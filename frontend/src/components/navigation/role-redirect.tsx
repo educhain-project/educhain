@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useUserRole } from '@/hooks/use-user-role'
+import { useAccount } from 'wagmi'
 
 interface RoleRedirectProps {
   children?: React.ReactNode
@@ -11,13 +12,36 @@ interface RoleRedirectProps {
 export function RoleRedirect({ children }: RoleRedirectProps) {
   const router = useRouter()
   const { userRole, isConnected, dashboardRoute } = useUserRole()
+  const { isConnecting, isReconnecting } = useAccount()
+  const [isChecking, setIsChecking] = useState(true)
 
   useEffect(() => {
+    setIsChecking(true)
+
+    // Wait for wallet to finish (re)connecting to avoid premature redirects
+    if (isConnecting || isReconnecting) {
+      return
+    }
+
     // Redirect role-specific users immediately (login detection handled by LoginToast globally)
     if (isConnected && userRole !== 'guest') {
-      router.push(dashboardRoute)
+      router.replace(dashboardRoute)
+      setIsChecking(false)
+      return
     }
-  }, [isConnected, userRole, dashboardRoute, router])
+    setIsChecking(false)
+  }, [isConnected, isConnecting, isReconnecting, userRole, dashboardRoute, router])
+
+  if (isChecking) {
+    return (
+      <div className="flex items-center justify-center py-24">
+        <div className="flex items-center gap-3 text-gray-600">
+          <div className="h-6 w-6 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+          <span>Loading...</span>
+        </div>
+      </div>
+    )
+  }
 
   // Show children (usually the homepage) if not redirecting
   return <>{children}</>

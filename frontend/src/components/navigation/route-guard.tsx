@@ -1,8 +1,19 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import { useUserRole } from '@/hooks/use-user-role'
+import { Header, Footer } from '@/components/layout'
+import { useAccount } from 'wagmi'
+
+const routePermissions: Record<string, string[]> = {
+  '/admin': ['admin'],
+  '/institution': ['institution'],
+  '/student': ['student'],
+}
+
+const publicRoutes = ['/verify', '/register']
+const roleSpecificUsers = ['admin', 'institution', 'student', 'employer']
 
 interface RouteGuardProps {
   children: React.ReactNode
@@ -12,32 +23,28 @@ export function RouteGuard({ children }: RouteGuardProps) {
   const router = useRouter()
   const pathname = usePathname()
   const { userRole, isConnected } = useUserRole()
+  const { isConnecting, isReconnecting } = useAccount()
+  const [isChecking, setIsChecking] = useState(true)
 
-
-  useEffect(() => {
-    // Define protected routes and their required roles
-    const routePermissions: Record<string, string[]> = {
-      '/admin': ['admin'],
-      '/institution': ['institution'],
-      '/student': ['student'],
-    }
-
-    // Define public routes that role-specific users should not access
-    const publicRoutes = ['/verify', '/register']
-
-    // Define role-specific users (not guest)
-    const roleSpecificUsers = ['admin', 'institution', 'student', 'employer']
-
-    // Check if current path requires specific role
-    const requiredRoles = Object.entries(routePermissions).find(([route]) =>
+  const requiredRoles = useMemo(() => {
+    return Object.entries(routePermissions).find(([route]) =>
       pathname.startsWith(route)
     )?.[1]
+  }, [pathname])
+
+  useEffect(() => {
+    setIsChecking(true)
+
+    // Wait for wallet to finish (re)connecting to avoid premature redirects
+    if (isConnecting || isReconnecting) {
+      return
+    }
 
     // If route requires specific role
     if (requiredRoles) {
-      // If not connected or doesn't have required role, redirect to home
       if (!isConnected || !requiredRoles.includes(userRole)) {
-        router.push('/')
+        router.replace('/')
+        setIsChecking(false)
         return
       }
     }
@@ -45,7 +52,6 @@ export function RouteGuard({ children }: RouteGuardProps) {
     // Restrict role-specific users from accessing public routes
     if (isConnected && roleSpecificUsers.includes(userRole)) {
       if (publicRoutes.includes(pathname)) {
-        // Redirect to their appropriate dashboard
         const dashboardRoute =
           userRole === 'admin'
             ? '/admin'
@@ -54,7 +60,8 @@ export function RouteGuard({ children }: RouteGuardProps) {
               : userRole === 'student'
                 ? '/student'
                 : '/verify'
-        router.push(dashboardRoute)
+        router.replace(dashboardRoute)
+        setIsChecking(false)
         return
       }
     }
@@ -66,18 +73,41 @@ export function RouteGuard({ children }: RouteGuardProps) {
       pathname !== '/verify' &&
       pathname !== '/register'
     ) {
-      // Check if current path is a role-specific route
       const isRoleSpecificRoute = Object.keys(routePermissions).some((route) =>
         pathname.startsWith(route)
       )
-
       if (isRoleSpecificRoute) {
-        router.push('/')
+        router.replace('/')
+        setIsChecking(false)
         return
       }
     }
-  }, [isConnected, userRole, pathname, router])
 
+    setIsChecking(false)
+  }, [
+    isConnected,
+    isConnecting,
+    isReconnecting,
+    userRole,
+    pathname,
+    router,
+    requiredRoles,
+  ])
+
+  if (isChecking) {
+    return (
+      <>
+        <Header />
+        <div className="flex-1 flex items-center justify-center py-24">
+          <div className="flex items-center gap-3 text-gray-600">
+            <div className="h-6 w-6 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+            <span>Loading...</span>
+          </div>
+        </div>
+        <Footer />
+      </>
+    )
+  }
 
   return <>{children}</>
 }
