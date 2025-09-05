@@ -24,6 +24,11 @@ export const mockUsers: User[] = [
     role: 'student',
     isConnected: false,
   },
+  {
+    address: '0x5FcF81463a2A63c10F51c4F9D55Fb7403759C8B9',
+    role: 'employer',
+    isConnected: false,
+  },
 ]
 
 // Mock pending institution registration requests

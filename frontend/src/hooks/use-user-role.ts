@@ -44,7 +44,7 @@ export function useUserRole() {
       case 'student':
         return '/student'
       case 'employer':
-        return '/verify' // TODO: change to employer page later on
+        return '/employer'
       default:
         return '/verify'
     }

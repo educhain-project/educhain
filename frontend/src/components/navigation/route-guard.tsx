@@ -10,6 +10,7 @@ const routePermissions: Record<string, string[]> = {
   '/admin': ['admin'],
   '/institution': ['institution'],
   '/student': ['student'],
+  '/employer': ['employer'],
 }
 
 const publicRoutes = ['/verify', '/register']
@@ -22,7 +23,7 @@ interface RouteGuardProps {
 export function RouteGuard({ children }: RouteGuardProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const { userRole, isConnected } = useUserRole()
+  const { userRole, isConnected, dashboardRoute } = useUserRole()
   const { isConnecting, isReconnecting } = useAccount()
   const [isChecking, setIsChecking] = useState(true)
 
@@ -52,14 +53,6 @@ export function RouteGuard({ children }: RouteGuardProps) {
     // Restrict role-specific users from accessing public routes
     if (isConnected && roleSpecificUsers.includes(userRole)) {
       if (publicRoutes.includes(pathname)) {
-        const dashboardRoute =
-          userRole === 'admin'
-            ? '/admin'
-            : userRole === 'institution'
-              ? '/institution'
-              : userRole === 'student'
-                ? '/student'
-                : '/verify'
         router.replace(dashboardRoute)
         setIsChecking(false)
         return
@@ -92,6 +85,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
     pathname,
     router,
     requiredRoles,
+    dashboardRoute
   ])
 
   if (isChecking) {
