@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useUserRole } from '@/hooks/use-user-role'
 import {
   mockEmployers,
@@ -23,7 +23,7 @@ export default function EmployerPage() {
 
   const employerId = employer?.id
 
-  const applications = useMemo(() => {
+  const initialApplications = useMemo(() => {
     if (!employerId) return []
     return mockStudentApplications
       .filter((app) => app.employerId === employerId)
@@ -31,6 +31,11 @@ export default function EmployerPage() {
         (a, b) => new Date(b.dateSent).getTime() - new Date(a.dateSent).getTime()
       )
   }, [employerId])
+
+  const [applications, setApplications] = useState(initialApplications)
+  useEffect(() => {
+    setApplications(initialApplications)
+  }, [initialApplications])
 
   const totalApplications = applications.length
   const pendingCount = applications.filter((a) => a.status === 'pending').length
@@ -68,6 +73,7 @@ export default function EmployerPage() {
       <EmployerApplicationsSection
         applications={applications}
         credentialsById={credentialsById}
+        onUpdateApplications={(updater) => setApplications((prev) => updater(prev))}
       />
     </div>
   )

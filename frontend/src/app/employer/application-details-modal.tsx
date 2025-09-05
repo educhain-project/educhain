@@ -272,7 +272,7 @@ export default function EmployerApplicationDetailsModal({
                           {cred.institutionName} • Issued {formatDate(cred.issueDate)}
                         </p>
                       </div>
-                      <div className="flex gap-2 shrink-0">
+                      <div className="flex gap-1 shrink-0">
                         <Button
                           variant="ghost"
                           size="sm"
