@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import { useUserRole } from '@/hooks/use-user-role'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -23,7 +24,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { RegistrationData } from '@/types'
+import type { RegistrationData, Employer } from '@/types'
+import { addOrUpdateEmployer, setUserRoleForAddress } from '@/mock'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
 const ACCEPTED_FILE_TYPES = ['application/pdf']
@@ -53,6 +55,7 @@ export default function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDragOver, setIsDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const router = useRouter()
 
   const form = useForm<RegistrationFormData>({
     resolver: zodResolver(registrationSchema),
@@ -154,7 +157,49 @@ export default function RegisterPage() {
       // Mock submission delay
       await new Promise((resolve) => setTimeout(resolve, 2000))
 
-      // Success feedback
+      // Instant onboarding for employers
+      if (data.role === 'employer') {
+        const newEmployer: Employer = {
+          id: `emp-\${Date.now()}`,
+          name: data.institutionName,
+          email: data.contactEmail,
+          website: data.website,
+          walletAddress: address!,
+          approvedDate: new Date(),
+        }
+        addOrUpdateEmployer(newEmployer)
+        setUserRoleForAddress(address!, 'employer')
+        try {
+          if (typeof window !== 'undefined') {
+            sessionStorage.setItem(
+              `roleOverride:${address!.toLowerCase()}`,
+              'employer'
+            )
+          }
+        } catch {
+          // ignore storage access issues
+        }
+
+        toast.success('Registration successful!', {
+          description:
+            'Your employer account is active. Redirecting to your dashboard...',
+          duration: 3000,
+        })
+
+        // Reset form
+        form.reset()
+        setSelectedFile(null)
+        setFileError('')
+        if (fileInputRef.current) {
+          fileInputRef.current.value = ''
+        }
+
+        // Redirect to employer dashboard
+        router.replace('/employer')
+        return
+      }
+
+      // Institution flow - stay pending review
       toast.success('Registration submitted successfully!', {
         description: 'Your application will be reviewed by administrators',
         duration: 5000,
@@ -219,7 +264,7 @@ export default function RegisterPage() {
                 name="institutionName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Institution Name</FormLabel>
+                    <FormLabel>Name</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="Enter your institution name"

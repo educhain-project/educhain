@@ -487,3 +487,39 @@ export const mockStudentApplications: StudentApplication[] = [
     status: 'refuted',
   },
 ]
+
+// Helpers for instant employer onboarding (mock-only mutations)
+export function setUserRoleForAddress(address: User['address'], role: User['role']) {
+  const idx = mockUsers.findIndex(
+    (u) => u.address.toLowerCase() === address.toLowerCase()
+  )
+  if (idx >= 0) {
+    mockUsers[idx].role = role
+  } else {
+    mockUsers.push({ address, role, isConnected: false })
+  }
+}
+
+export function addOrUpdateEmployer(e: Employer) {
+  const idx = mockEmployers.findIndex(
+    (em) => em.walletAddress.toLowerCase() === e.walletAddress.toLowerCase()
+  )
+  if (idx >= 0) {
+    const existing = mockEmployers[idx]
+    mockEmployers[idx] = {
+      ...existing,
+      ...e,
+      id: existing.id ?? e.id ?? `emp-${Date.now()}`,
+    }
+  } else {
+    mockEmployers.push({
+      id: e.id ?? `emp-${Date.now()}`,
+      name: e.name,
+      email: e.email,
+      website: e.website,
+      walletAddress: e.walletAddress,
+      description: e.description,
+      approvedDate: e.approvedDate ?? new Date(),
+    })
+  }
+}

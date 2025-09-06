@@ -33,9 +33,6 @@ export default function AdminDashboard() {
   const totalPendingInstitutions = pendingRequests.filter(
     (r) => r.role === 'institution' && r.status === 'pending'
   ).length
-  const totalPendingEmployers = pendingRequests.filter(
-    (r) => r.role === 'employer' && r.status === 'pending'
-  ).length
   const totalApprovedInstitutions = approvedInstitutions.length
   const totalApprovedEmployers = approvedEmployers.length
 
@@ -49,15 +46,6 @@ export default function AdminDashboard() {
     return matchesRole && isPending && matchesSearch
   })
 
-  // Filter pending employer requests
-  const filteredPendingEmployerRequests = pendingRequests.filter((request) => {
-    const matchesRole = request.role === 'employer'
-    const isPending = request.status === 'pending'
-    const matchesSearch =
-      request.institutionName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      request.contactEmail.toLowerCase().includes(searchQuery.toLowerCase())
-    return matchesRole && isPending && matchesSearch
-  })
 
   // Filter approved institutions
   const filteredInstitutions = approvedInstitutions.filter((institution) => {
@@ -166,7 +154,6 @@ export default function AdminDashboard() {
       {/* Statistics Cards */}
       <AdminOverview
         totalPendingInstitutions={totalPendingInstitutions}
-        totalPendingEmployers={totalPendingEmployers}
         totalApprovedInstitutions={totalApprovedInstitutions}
         totalApprovedEmployers={totalApprovedEmployers}
       />
@@ -176,9 +163,6 @@ export default function AdminDashboard() {
         <TabsList className="flex flex-wrap">
           <TabsTrigger value="pending-institutions">
             Pending Institutions ({totalPendingInstitutions})
-          </TabsTrigger>
-          <TabsTrigger value="pending-employers">
-            Pending Employers ({totalPendingEmployers})
           </TabsTrigger>
           <TabsTrigger value="approved-institutions">
             Registered Institutions ({totalApprovedInstitutions})
@@ -205,16 +189,6 @@ export default function AdminDashboard() {
           />
         </TabsContent>
 
-        {/* Pending Employers Tab */}
-        <TabsContent value="pending-employers" className="space-y-4">
-          <PendingRequestsTable
-            filteredRequests={filteredPendingEmployerRequests}
-            onViewDetails={handleViewDetails}
-            onApproveRequest={handleApproveRequest}
-            onRejectRequest={handleRejectRequest}
-            entityLabel="Employer"
-          />
-        </TabsContent>
 
         {/* Approved Institutions Tab */}
         <TabsContent value="approved-institutions" className="space-y-4">

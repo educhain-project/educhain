@@ -11,6 +11,26 @@ export function useUserRole() {
   const userRole: UserRole = useMemo(() => {
     if (!isConnected || !address) return 'guest'
 
+    // Check session override first to support instant role updates (e.g., employer onboarding)
+    let override: UserRole | null = null
+    try {
+      if (typeof window !== 'undefined') {
+        const key = `roleOverride:${address.toLowerCase()}`
+        const val = sessionStorage.getItem(key)
+        if (
+          val === 'admin' ||
+          val === 'institution' ||
+          val === 'employer' ||
+          val === 'student'
+        ) {
+          override = val as UserRole
+        }
+      }
+    } catch {
+      // ignore storage access issues in non-browser environments
+    }
+    if (override) return override
+
     // Find user role from mock data
     const user = mockUsers.find(
       (u) => u.address.toLowerCase() === address.toLowerCase()
