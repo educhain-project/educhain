@@ -12,7 +12,7 @@ async function main() {
   // Deploy contract with fixed admin
   console.log("\n📋 Deploying Contract...");
   const credentialRegistry = await viem.deployContract("CredentialRegistry", [
-    [admin.account!.address] // Deploy with admin address array
+    [admin.account!.address], // Deploy with admin address array
   ]);
   console.log(`Contract deployed at: ${credentialRegistry.address}`);
   console.log(`Admin address: ${admin.account!.address}`);
@@ -39,15 +39,23 @@ async function main() {
     [key: string]: { gas: bigint; cost: { eth: string; usd: string } };
   } = {};
 
+  // Helpers to parse ApplicationStatusUpdate event data
+  // data layout: [appId (32 bytes)] [status (32 bytes)]
+  const getAppIdFromLog = (data: `0x${string}`) =>
+    ("0x" + data.slice(2, 66)) as `0x${string}`;
+  const getStatusFromLog = (data: `0x${string}`) =>
+    Number(BigInt("0x" + data.slice(66, 130)));
+
   // 1. INSTITUTION VERIFICATION WORKFLOW
   console.log("\n🎭 1. INSTITUTION VERIFICATION WORKFLOW");
   console.log("-".repeat(40));
 
   // Institution submits for verification
-  const submitTx = await credentialRegistry.write.submitInstitutionForVerification(
-    ["QmInstitutionVerification123"],
-    { account: institution.account }
-  );
+  const submitTx =
+    await credentialRegistry.write.submitInstitutionForVerification(
+      ["QmInstitutionVerification123"],
+      { account: institution.account }
+    );
   const submitReceipt = await publicClient.waitForTransactionReceipt({
     hash: submitTx,
   });
@@ -57,13 +65,15 @@ async function main() {
   };
 
   // Admin approves institution
-  const approveInstitutionTx = await credentialRegistry.write.approveInstitution(
-    [institution.account!.address],
-    { account: admin.account }
-  );
-  const approveInstitutionReceipt = await publicClient.waitForTransactionReceipt({
-    hash: approveInstitutionTx,
-  });
+  const approveInstitutionTx =
+    await credentialRegistry.write.approveInstitution(
+      [institution.account!.address],
+      { account: admin.account }
+    );
+  const approveInstitutionReceipt =
+    await publicClient.waitForTransactionReceipt({
+      hash: approveInstitutionTx,
+    });
   gasResults["approveInstitution"] = {
     gas: approveInstitutionReceipt.gasUsed,
     cost: calculateCost(approveInstitutionReceipt.gasUsed),
@@ -75,18 +85,29 @@ async function main() {
   console.log(
     `Institution approval: ${gasResults.approveInstitution.gas} gas (${gasResults.approveInstitution.cost.eth} ETH, $${gasResults.approveInstitution.cost.usd})`
   );
-  
-  // Note: Students and employers don't need explicit registration - they can interact directly
+
+  // Employer registration is required before they can receive applications
+  console.log("\n🧑‍💼 Registering Employer...");
+  const registerEmployerTx = await credentialRegistry.write.registerEmployer(
+    ["QmEmployerProfileCID123"],
+    { account: employer.account }
+  );
+  const registerEmployerReceipt = await publicClient.waitForTransactionReceipt({
+    hash: registerEmployerTx,
+  });
+  gasResults["registerEmployer"] = {
+    gas: registerEmployerReceipt.gasUsed,
+    cost: calculateCost(registerEmployerReceipt.gasUsed),
+  };
 
   // 2. SINGLE CREDENTIAL ISSUANCE
   console.log("\n📜 2. SINGLE CREDENTIAL ISSUANCE");
   console.log("-".repeat(35));
 
-  const singleIssueTx = await credentialRegistry.write.issueCredential([
-    institution.account!.address,
-    student1.account!.address,
-    "QmSingleCredentialTest123",
-  ]);
+  const singleIssueTx = await credentialRegistry.write.issueCredential(
+    [student1.account!.address, "QmSingleCredentialTest123"],
+    { account: institution.account }
+  );
   const singleIssueReceipt = await publicClient.waitForTransactionReceipt({
     hash: singleIssueTx,
   });
@@ -122,7 +143,7 @@ async function main() {
     }
 
     const batchTx = await credentialRegistry.write.batchIssueCredentials(
-      [institution.account!.address, recipients, cids],
+      [recipients, cids],
       { account: institution.account }
     );
 
@@ -163,6 +184,58 @@ async function main() {
     });
   console.log(
     `Institution issued ${institutionCreds.length} credentials (View function - no gas cost)`
+  );
+
+  // 4b. APPLICATION SUBMISSION & VERIFICATION
+  console.log("\n📝 4b. APPLICATION SUBMISSION & VERIFICATION");
+  console.log("-".repeat(45));
+
+  // Use student1's first credential to submit an application to the employer
+  const appName = "Student1 Job Application";
+  const applicationCreds = studentCreds.length > 0 ? [studentCreds[0]] : [];
+
+  const submitAppTx = await credentialRegistry.write.submitApplication(
+    [employer.account!.address, appName, applicationCreds],
+    { account: student1.account }
+  );
+  const submitAppReceipt = await publicClient.waitForTransactionReceipt({
+    hash: submitAppTx,
+  });
+  gasResults["submitApplication"] = {
+    gas: submitAppReceipt.gasUsed,
+    cost: calculateCost(submitAppReceipt.gasUsed),
+  };
+
+  // Extract appId from the emitted event
+  const submitAppLogs = await publicClient.getLogs({
+    address: credentialRegistry.address,
+    fromBlock: submitAppReceipt.blockNumber,
+    toBlock: submitAppReceipt.blockNumber,
+  });
+  const appId = getAppIdFromLog(submitAppLogs[0].data as `0x${string}`);
+
+  // Employer verifies the application (should be Verified unless creds invalid)
+  const verifyAppTx = await credentialRegistry.write.verifyApplication(
+    [appId],
+    { account: employer.account }
+  );
+  const verifyAppReceipt = await publicClient.waitForTransactionReceipt({
+    hash: verifyAppTx,
+  });
+  gasResults["verifyApplication"] = {
+    gas: verifyAppReceipt.gasUsed,
+    cost: calculateCost(verifyAppReceipt.gasUsed),
+  };
+  const verifyLogs = await publicClient.getLogs({
+    address: credentialRegistry.address,
+    fromBlock: verifyAppReceipt.blockNumber,
+    toBlock: verifyAppReceipt.blockNumber,
+  });
+  const status = getStatusFromLog(verifyLogs[0].data as `0x${string}`);
+  console.log(
+    `Application verified with status: ${
+      status === 1 ? "Verified" : status === 2 ? "Refuted" : "Pending"
+    }`
   );
 
   // 5. SINGLE CREDENTIAL VERIFICATION
@@ -302,7 +375,7 @@ async function main() {
     const submitGas = Number(gasResults["submitInstitution"].gas);
     const approveGas = Number(gasResults["approveInstitution"].gas);
     const totalOnboardingGas = submitGas + approveGas;
-    
+
     console.log(`  Submit for verification: ${submitGas} gas`);
     console.log(`  Admin approval: ${approveGas} gas`);
     console.log(`  Total onboarding cost: ${totalOnboardingGas} gas`);
@@ -356,8 +429,12 @@ async function main() {
   console.log("-".repeat(20));
   console.log("• View functions (verify, read) have no gas cost");
   console.log("• Batch operations provide significant gas savings");
-  console.log("• Institution verification is two-step process (submit + approve)");
-  console.log("• Students and employers can interact directly (no registration needed)");
+  console.log(
+    "• Institution verification is two-step process (submit + approve)"
+  );
+  console.log(
+    "• Students and employers can interact directly (no registration needed)"
+  );
   console.log("• Credential issuance is main operational cost");
   console.log("• Revocation is relatively inexpensive");
 
