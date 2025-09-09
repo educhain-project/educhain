@@ -32,16 +32,17 @@ export default function UploadPage() {
       const urlRequest = await fetch('/api/url') // Fetches the temporary upload URL
       const urlResponse = await urlRequest.json()
       const upload = await pinata.upload.public.file(file).url(urlResponse.url)
-      // Assume upload returns an object with a 'cid' property
-
-      // If you want to use the uploaded CID, you can get it from the upload response
-      // Example: const uploadedCid = upload?.cid || upload?.IpfsHash || null;
-      // For now, just log upload and let user enter CID manually
-      console.log(upload)
-
-      console.log(upload)
-    } catch (e) {
-      console.log(e)
+      
+      // Extract CID from upload response
+      const uploadedCid = upload?.cid;
+      if (uploadedCid) {
+        setCid(uploadedCid); // Auto-populate the CID field
+        alert(`File uploaded successfully! CID: ${uploadedCid}`);
+      } else {
+        alert('File uploaded but CID not found in response');
+      }
+      
+    } catch {
       alert('Trouble uploading file')
     } finally {
       setUploading(false)
@@ -85,7 +86,7 @@ export default function UploadPage() {
               const url = await pinata.gateways.public.convert(cid)
               setDownloadUrl(url)
               window.open(url, '_blank')
-            } catch (e) {
+            } catch {
               alert('Failed to convert CID')
             }
           }}

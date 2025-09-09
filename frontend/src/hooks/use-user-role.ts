@@ -36,7 +36,9 @@ export function useUserRole() {
       (u) => u.address.toLowerCase() === address.toLowerCase()
     )
 
-    return user?.role || 'guest'
+    const finalRole = user?.role || 'guest'
+
+    return finalRole
   }, [address, isConnected])
 
   const isAdmin = userRole === 'admin'

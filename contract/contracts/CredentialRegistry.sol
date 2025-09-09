@@ -37,6 +37,17 @@ contract CredentialRegistry {
         string cid;
     }
 
+    struct InstitutionInfo {
+        address addr;
+        string cid;
+        Role role;
+    }
+    struct RegistrationRequest {
+        address applicant;
+        uint256 requestTime;
+        bool fulfilled;
+    }
+
     address[] private pendingInstitutionList;
     address[] private institutionList;
 
@@ -48,14 +59,14 @@ contract CredentialRegistry {
     mapping (bytes32 => Credential) public credentials;
     mapping (address => bytes32[]) public studentCredentials;
     mapping (address => bytes32[]) public institutionCredentials;
-
+    mapping(bytes32 => RegistrationRequest) public registrationRequests;
 
     event RoleAssigned(address indexed user, Role role);
     event ApplicationStatusUpdate(address indexed applicant, address indexed institution, bytes32 appId, ApplicationStatus status);
     event CredentialIssued(bytes32 indexed credHash, address indexed issuer, address indexed recipient, string cid);
     event CredentialRevoked(bytes32 indexed credHash);
     event InstitutionStatusUpdate(address indexed institution, string cid, Role role);
-
+    event RegistrationRequestCreated(bytes32 indexed requestId, address indexed applicant);
     modifier onlyInstitution() {
         require(users[msg.sender].role == Role.Institution, "Only institutions are authorized");
         _;
@@ -72,27 +83,62 @@ contract CredentialRegistry {
     }
 
     // get pending institutions
-    function getPendingInstitutions() external view onlyAdmin returns (User[] memory _pendingInstitutionList) {
-        _pendingInstitutionList = new User[](pendingInstitutionList.length);
+    function getPendingInstitutions() external view onlyAdmin returns (InstitutionInfo[] memory) {
+        InstitutionInfo[] memory _pendingInstitutions = new InstitutionInfo[](pendingInstitutionList.length);
         for (uint i = 0; i < pendingInstitutionList.length; i++) {
-            _pendingInstitutionList[i] = users[pendingInstitutionList[i]];
+            address pendingAddr = pendingInstitutionList[i];
+            User storage pendingUser = users[pendingAddr];
+            _pendingInstitutions[i] = InstitutionInfo(pendingAddr, pendingUser.cid, pendingUser.role);
         }
+        return _pendingInstitutions;
     }
 
     // get verified institutions
-    function getVerifiedInstitutions() external view onlyAdmin returns (User[] memory _verifiedInstitutionList) {
-        _verifiedInstitutionList = new User[](institutionList.length);
+    function getVerifiedInstitutions() external view onlyAdmin returns (InstitutionInfo[] memory) {
+        InstitutionInfo[] memory _verifiedInstitutions = new InstitutionInfo[](institutionList.length);
         for (uint i = 0; i < institutionList.length; i++) {
-            _verifiedInstitutionList[i] = users[institutionList[i]];
+            address verifiedAddr = institutionList[i];
+            User storage verifiedUser = users[verifiedAddr];
+            _verifiedInstitutions[i] = InstitutionInfo(verifiedAddr, verifiedUser.cid, verifiedUser.role);
         }
+        return _verifiedInstitutions;
     }
 
     // Submit institution for verification
-    function submitInstitutionForVerification(string calldata cid) external {
-        require(users[msg.sender].role != Role.Institution, "User is already an Institution");
-        require(users[msg.sender].role != Role.Pending, "User is already pending verification");
+    /**
+     * @notice Step 1: User signals intent to register by creating a request.
+     * @return requestId A unique ID for this registration attempt.
+     */
+    function createRegistrationRequest() external returns (bytes32 requestId) {
+        require(users[msg.sender].role == Role.None, "User already has a role");
+        
+        requestId = keccak256(abi.encodePacked(msg.sender, block.timestamp));
+        
+        registrationRequests[requestId] = RegistrationRequest({
+            applicant: msg.sender,
+            requestTime: block.timestamp,
+            fulfilled: false
+        });
+        // Optional: emit an event here
+          emit RegistrationRequestCreated(requestId, msg.sender);
+    }
+
+    /**
+     * @notice Step 2: User provides the CID to fulfill their registration request.
+     * @param requestId The ID from the initial request.
+     * @param cid The IPFS CID of the uploaded document.
+     */
+    function fulfillRegistration(bytes32 requestId, string calldata cid) external {
+        RegistrationRequest storage request = registrationRequests[requestId];
+        
+        require(request.applicant == msg.sender, "Caller is not the applicant");
+        require(!request.fulfilled, "Request already fulfilled");
         require(bytes(cid).length > 0, "CID cannot be empty");
 
+        // Mark the request as fulfilled to prevent re-use
+        request.fulfilled = true;
+
+        // Now, perform the original registration logic
         users[msg.sender].role = Role.Pending;
         users[msg.sender].cid = cid;
         pendingInstitutionList.push(msg.sender);

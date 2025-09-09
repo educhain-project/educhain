@@ -10,10 +10,9 @@ export async function GET() {
       expires: 30, // The only required param
     })
     return NextResponse.json({ url: url }, { status: 200 }) // Returns the signed upload URL
-  } catch (error) {
-    console.log(error)
+  } catch {
     return NextResponse.json(
-      { text: 'Error creating API Key:' },
+      { error: 'Failed to generate upload URL' },
       { status: 500 }
     )
   }

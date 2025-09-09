@@ -1,4 +1,5 @@
 import { network } from "hardhat";
+import { keccak256, encodePacked } from "viem";
 
 async function main() {
   console.log("🔍 Credential Registry Gas Analysis");
@@ -50,18 +51,32 @@ async function main() {
   console.log("\n🎭 1. INSTITUTION VERIFICATION WORKFLOW");
   console.log("-".repeat(40));
 
-  // Institution submits for verification
-  const submitTx =
-    await credentialRegistry.write.submitInstitutionForVerification(
-      ["QmInstitutionVerification123"],
-      { account: institution.account }
-    );
-  const submitReceipt = await publicClient.waitForTransactionReceipt({
-    hash: submitTx,
+  // Institution submits for verification (Step 1: Create registration request)
+  const createRequestTx = await credentialRegistry.write.createRegistrationRequest({
+    account: institution.account,
   });
+  const createRequestReceipt = await publicClient.waitForTransactionReceipt({
+    hash: createRequestTx,
+  });
+
+  // Step 2: Fulfill registration with IPFS CID
+  // Generate the same request ID that the contract would generate
+  const block = await publicClient.getBlock({ blockNumber: createRequestReceipt.blockNumber });
+  const requestId = keccak256(encodePacked(['address', 'uint256'], [institution.account!.address, block.timestamp]));
+  
+  const fulfillTx = await credentialRegistry.write.fulfillRegistration(
+    [requestId, "QmInstitutionVerification123"],
+    { account: institution.account }
+  );
+  const fulfillReceipt = await publicClient.waitForTransactionReceipt({
+    hash: fulfillTx,
+  });
+  
+  // Calculate total gas for both steps
+  const totalGas = createRequestReceipt.gasUsed + fulfillReceipt.gasUsed;
   gasResults["submitInstitution"] = {
-    gas: submitReceipt.gasUsed,
-    cost: calculateCost(submitReceipt.gasUsed),
+    gas: totalGas,
+    cost: calculateCost(totalGas),
   };
 
   // Admin approves institution

@@ -5,10 +5,11 @@ import { WagmiProvider } from 'wagmi'
 import { ConnectKitProvider } from 'connectkit'
 import { ThemeProvider } from 'next-themes'
 import { config } from '@/lib/wagmi'
-
-const queryClient = new QueryClient()
+import { useState } from 'react'
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  const [queryClient] = useState(() => new QueryClient())
+
   return (
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
@@ -21,7 +22,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <ConnectKitProvider
             mode="light"
             options={{
-              initialChainId: 84532, // Base Sepolia
+              initialChainId: 31337, // Hardhat local network
             }}
           >
             {children}

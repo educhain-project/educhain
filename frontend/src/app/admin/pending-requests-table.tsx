@@ -56,13 +56,16 @@ export function PendingRequestsTable({
                   <div>
                     <div>{request.institutionName}</div>
                     <div className="text-sm text-muted-foreground">
+                      {request.description && (
+                        <div className="mb-1">{request.description}</div>
+                      )}
                       <a
                         href={request.website}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:underline inline-flex items-center gap-1"
                       >
-                        {request.website}
+                        View IPFS Document
                         <ExternalLinkIcon className="h-3 w-3" />
                       </a>
                     </div>
