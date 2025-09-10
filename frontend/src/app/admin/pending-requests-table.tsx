@@ -65,7 +65,7 @@ export function PendingRequestsTable({
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:underline inline-flex items-center gap-1"
                       >
-                        View IPFS Document
+                        View Institution Website
                         <ExternalLinkIcon className="h-3 w-3" />
                       </a>
                     </div>

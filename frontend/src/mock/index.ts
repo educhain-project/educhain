@@ -9,11 +9,11 @@ import type {
 } from '@/types'
 
 export const mockUsers: User[] = [
-  {
-    address: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266', // First Hardhat account - Admin
-    role: 'admin',
-    isConnected: false,
-  },
+  // {
+  //   address: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266', // First Hardhat account - Admin
+  //   role: 'admin',
+  //   isConnected: false,
+  // },
   {
     address: '0xb607A500574fE29afb0d0681f1dC3E82f79f4877',
     role: 'admin',

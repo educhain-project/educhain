@@ -58,20 +58,24 @@ export function InstitutionDetailsModal({
                     : selectedInstitution.email}
                 </p>
               </div>
+              
               <div className="space-y-2">
                 <label className="text-sm font-medium text-muted-foreground">
                   Website
                 </label>
-                <a
-                  href={selectedInstitution.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1"
-                >
-                  {selectedInstitution.website}
-                  <ExternalLinkIcon className="h-3 w-3" />
-                </a>
+                <div className="pt-1">
+                  <a
+                    href={selectedInstitution.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm text-blue-600 hover:underline inline-flex items-center gap-1"
+                  >
+                    {selectedInstitution.website}
+                    <ExternalLinkIcon className="h-3 w-3" />
+                  </a>
+                </div>
               </div>
+              
               {'status' in selectedInstitution && (
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">

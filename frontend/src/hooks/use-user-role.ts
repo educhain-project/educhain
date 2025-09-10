@@ -1,45 +1,40 @@
 'use client'
 
 import { useMemo } from 'react'
-import { useAccount } from 'wagmi'
-import { mockUsers } from '@/mock'
+import { useAccount, useReadContract } from 'wagmi'
 import type { UserRole } from '@/types'
+import { CredentialRegistryABI } from '@/abis/CredentialRegistry'
+const contractAddress = '0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9'; 
+// Enum mapping from the smart contract
+const roleMap: { [key: number]: UserRole } = {
+  0: 'guest',
+  1: 'institution',
+  2: 'admin',
+  3: 'guest', // Pending institution is treated as a guest until approved
+  4: 'employer',
+};
 
 export function useUserRole() {
   const { address, isConnected } = useAccount()
-
-  const userRole: UserRole = useMemo(() => {
-    if (!isConnected || !address) return 'guest'
-
-    // Check session override first to support instant role updates (e.g., employer onboarding)
-    let override: UserRole | null = null
-    try {
-      if (typeof window !== 'undefined') {
-        const key = `roleOverride:${address.toLowerCase()}`
-        const val = sessionStorage.getItem(key)
-        if (
-          val === 'admin' ||
-          val === 'institution' ||
-          val === 'employer' ||
-          val === 'student'
-        ) {
-          override = val as UserRole
-        }
-      }
-    } catch {
-      // ignore storage access issues in non-browser environments
+  // --- Fetch the user's role directly from the smart contract ---
+  const { data: contractRole, isLoading: isLoadingRole } = useReadContract({
+    address: contractAddress,
+    abi: CredentialRegistryABI,
+    functionName: 'getRole',
+    // Pass the connected address as an argument to the getRole function
+    args: address ? [address] : undefined,
+    // Only run this query if the user is connected
+    query: {
+      enabled: isConnected && !!address,
     }
-    if (override) return override
-
-    // Find user role from mock data
-    const user = mockUsers.find(
-      (u) => u.address.toLowerCase() === address.toLowerCase()
-    )
-
-    const finalRole = user?.role || 'guest'
-
-    return finalRole
-  }, [address, isConnected])
+  });
+  const userRole: UserRole = useMemo(() => {
+    if (!isConnected || !address || isLoadingRole || typeof contractRole !== 'number') {
+      return 'guest';
+    }
+    // Use the roleMap to convert the number from the contract to a string role
+    return roleMap[contractRole as number] || 'guest';
+  }, [address, isConnected, contractRole, isLoadingRole]);
 
   const isAdmin = userRole === 'admin'
   const isInstitution = userRole === 'institution'
@@ -82,6 +77,7 @@ export function useUserRole() {
     isConnected,
     address,
     canAccessRoute,
+    isLoadingRole,
     dashboardRoute,
   }
 }

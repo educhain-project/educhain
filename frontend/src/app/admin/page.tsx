@@ -16,6 +16,7 @@ import { ApprovedInstitutionsTable } from '@/app/admin/approved-institutions-tab
 import { ApprovedEmployersTable } from '@/app/admin/approved-employers-table'
 import { InstitutionDetailsModal } from '@/app/admin/institution-details-modal'
 import { useAccount, useReadContract } from 'wagmi'
+import { useUserRole } from '@/hooks/use-user-role'
 import { CredentialRegistryABI } from '@/abis/CredentialRegistry'
 // stored onchain
 type InstitutionInfo = {
@@ -36,6 +37,7 @@ const contractAddress = '0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9';
 
 export default function AdminDashboard() {
   const { address: connectedAddress, isConnected } = useAccount();
+  const { isAdmin, userRole } = useUserRole();
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedInstitution, setSelectedInstitution] = useState<
     InstitutionRegistrationRequest | Institution | Employer | null
@@ -54,7 +56,7 @@ export default function AdminDashboard() {
     functionName: 'getPendingInstitutions',
     account: connectedAddress,
     query: {
-      enabled: isConnected && !!connectedAddress,
+      enabled: isConnected && !!connectedAddress && isAdmin,
     }
   });
 
@@ -214,31 +216,37 @@ export default function AdminDashboard() {
         </div>
       )}
       
-      {isConnected && onChainError && (
+      {isConnected && !isAdmin && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <h2 className="text-lg font-semibold text-red-800">Access Denied</h2>
+          <p className="text-red-700">Your wallet address does not have admin privileges.</p>
+          <p className="text-sm text-red-600 mt-2">Address: {connectedAddress}</p>
+          <p className="text-sm text-red-600">Current role: {userRole}</p>
+        </div>
+      )}
+      
+      {isConnected && isAdmin && onChainError && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
           <h2 className="text-lg font-semibold text-red-800">Contract Error</h2>
           <p className="text-red-700">Failed to connect to smart contract: {onChainError.message}</p>
         </div>
       )}
       
-      {isConnected && (isLoadingOnChain || isLoadingMetadata) && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h2 className="text-lg font-semibold text-blue-800">Loading</h2>
-          <p className="text-blue-700">
-            {isLoadingOnChain ? 'Connecting to smart contract...' : 'Fetching registration details...'}
-          </p>
+      {isConnected && isAdmin && (isLoadingOnChain || isLoadingMetadata) && (
+        <div className="flex items-center justify-center min-h-[200px]">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
         </div>
       )}
       
-      {isConnected && metadataError && (
+      {isConnected && isAdmin && metadataError && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
           <h2 className="text-lg font-semibold text-red-800">IPFS Error</h2>
           <p className="text-red-700">{metadataError}</p>
         </div>
       )}
       
-      {/* Main Content - only show if user has access and data is loaded */}
-      {isConnected && !onChainError && !isLoadingOnChain && !isLoadingMetadata && (
+      {/* Main Content - only show if user has admin access and data is loaded */}
+      {isConnected && isAdmin && !onChainError && !isLoadingOnChain && !isLoadingMetadata && (
         <>
           <div>
             <h1 className="text-3xl font-bold">Admin Dashboard</h1>
