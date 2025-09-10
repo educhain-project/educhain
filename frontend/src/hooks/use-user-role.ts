@@ -4,13 +4,14 @@ import { useMemo } from 'react'
 import { useAccount, useReadContract } from 'wagmi'
 import type { UserRole } from '@/types'
 import { CredentialRegistryABI } from '@/abis/CredentialRegistry'
-const contractAddress = '0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9'; 
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constant/addressConstant'
+
 // Enum mapping from the smart contract
 const roleMap: { [key: number]: UserRole } = {
   0: 'guest',
   1: 'institution',
   2: 'admin',
-  3: 'guest', // Pending institution is treated as a guest until approved
+  3: 'pending', // Pending institution gets its own role
   4: 'employer',
 };
 
@@ -18,7 +19,7 @@ export function useUserRole() {
   const { address, isConnected } = useAccount()
   // --- Fetch the user's role directly from the smart contract ---
   const { data: contractRole, isLoading: isLoadingRole } = useReadContract({
-    address: contractAddress,
+    address: CREDENTIAL_REGISTRY_ADDRESS as `0x${string}`,
     abi: CredentialRegistryABI,
     functionName: 'getRole',
     // Pass the connected address as an argument to the getRole function
@@ -41,16 +42,8 @@ export function useUserRole() {
   const isStudent = userRole === 'student'
   const isEmployer = userRole === 'employer'
   const isGuest = userRole === 'guest'
+  const isPending = userRole === 'pending'
 
-  const canAccessRoute = (requiredRole?: UserRole | UserRole[]) => {
-    if (!requiredRole) return true
-
-    if (Array.isArray(requiredRole)) {
-      return requiredRole.includes(userRole)
-    }
-
-    return userRole === requiredRole
-  }
 
   const dashboardRoute = useMemo(() => {
     switch (userRole) {
@@ -62,6 +55,8 @@ export function useUserRole() {
         return '/student'
       case 'employer':
         return '/employer'
+      case 'pending':
+        return '/pending'
       default:
         return '/verify'
     }
@@ -74,9 +69,9 @@ export function useUserRole() {
     isStudent,
     isEmployer,
     isGuest,
+    isPending,
     isConnected,
     address,
-    canAccessRoute,
     isLoadingRole,
     dashboardRoute,
   }

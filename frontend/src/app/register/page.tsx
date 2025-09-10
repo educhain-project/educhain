@@ -20,13 +20,11 @@ import {
 import { setUserRoleForAddress } from '@/mock'
 import { CredentialRegistryABI } from '@/abis/CredentialRegistry';
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi'
-import { uploadFileToIPFS } from '@/lib/ipfs'
-import { parseEventLogs } from 'viem/utils'
+import { uploadFileToIPFS, unpinFileFromIPFS } from '@/app/api/ipfs'
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constant/addressConstant'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
 const ACCEPTED_FILE_TYPES = ['application/pdf']
-// Default hardhat deployed contract address 
-const contractAddress = '0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9';
 
 const registrationSchema = z.object({
   institutionName: z
@@ -51,6 +49,7 @@ export default function RegisterPage() {
   const [fileError, setFileError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDragOver, setIsDragOver] = useState(false)
+  const [uploadedCids, setUploadedCids] = useState<string[]>([]) // Track uploaded CIDs for cleanup
   const fileInputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
 
@@ -63,175 +62,117 @@ export default function RegisterPage() {
     },
   })
 
-  // --- Hooks for the TWO-STEP transaction process ---
-
-  // 1. Create Registration Request
+    // --- Hook for the SINGLE transaction process ---
   const {
-    writeContract: createRequest,
-    data: createRequestHash,
-    error: createRequestError,
+    writeContract,
+    data: hash,
+    error,
+    reset,
   } = useWriteContract()
 
-  const {
-    data: createRequestReceipt,
-    isSuccess: isRequestConfirmed,
-  } = useWaitForTransactionReceipt({
-    hash: createRequestHash,
-  })
+  const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
 
-  // 2. Fulfill Registration with CID
-  const {
-    writeContract: fulfillRequest,
-    data: fulfillRequestHash,
-    error: fulfillRequestError,
-  } = useWriteContract()
-
-  const { isSuccess: isFulfillConfirmed } = useWaitForTransactionReceipt({
-    hash: fulfillRequestHash,
-  })
-
-
-  // --- Step 1: Handle the initial submission to create a request ---
-  const handleInitialSubmit = async () => {
-    if (!isFormValid()) return
-
-    if (!selectedFile) {
-      setFileError('Please upload a PDF document')
-      return
+  // Function to clean up uploaded files
+  const cleanupUploadedFiles = async (cids: string[]) => {
+    for (const cid of cids) {
+      try {
+        await unpinFileFromIPFS(cid);
+      } catch {
+        // Silently handle cleanup errors
+      }
     }
+    setUploadedCids([]); // Clear the tracked CIDs
+  };
 
-    setIsSubmitting(true)
-    toast.loading('Please confirm the request in your wallet...', { id: 'tx-request' })
+  // --- Main submission handler ---
+  const onSubmit = async (formData: RegistrationFormData) => {
+    if (!isFormValid() || !selectedFile) {
+      toast.error('Please fill out all fields and select a file.');
+      return;
+    }
+    setIsSubmitting(true);
+    const uploadedCidsForCleanup: string[] = [];
 
-    // Call the first contract function to create a request
-    createRequest({
-      address: contractAddress,
-      abi: CredentialRegistryABI,
-      functionName: 'createRegistrationRequest',
-      args: [],
-    })
+    try {
+      // Step 1: Upload the PDF document
+      toast.loading('Uploading document...', { id: 'upload-pdf' });
+      const documentCid = await uploadFileToIPFS(selectedFile);
+      uploadedCidsForCleanup.push(documentCid);
+      setUploadedCids(prev => [...prev, documentCid]);
+      toast.success('Document uploaded!', { id: 'upload-pdf' });
+      
+      // Step 2: Create and upload the metadata JSON file
+      const metadata = {
+        institutionName: formData.institutionName,
+        contactEmail: formData.contactEmail,
+        website: formData.website,
+        documentCid: documentCid,
+      };
+      
+      toast.loading('Uploading registration data...', { id: 'upload-meta' });
+      const metadataFile = new File([JSON.stringify(metadata)], 'metadata.json', { type: 'application/json' });
+      const metadataCid = await uploadFileToIPFS(metadataFile);
+      uploadedCidsForCleanup.push(metadataCid);
+      setUploadedCids(prev => [...prev, metadataCid]);
+      toast.success('Registration data uploaded!', { id: 'upload-meta' });
+      
+      // Step 3: Call the smart contract with the metadata CID
+      toast.loading('Please confirm the transaction in your wallet...', { id: 'tx' });
+      writeContract({
+        address: CREDENTIAL_REGISTRY_ADDRESS as `0x${string}`,
+        abi: CredentialRegistryABI,
+        functionName: 'registerInstitution',
+        args: [metadataCid],
+      });
+
+    } catch (err) {
+      // Clean up uploaded files if upload fails
+      await cleanupUploadedFiles(uploadedCidsForCleanup);
+      toast.error('Registration failed during upload', {
+        description: err instanceof Error ? err.message : 'An unknown error occurred.',
+      });
+      setIsSubmitting(false);
+    }
   }
 
-  // --- Step 2: Triggered after the first transaction is confirmed ---
+  // --- Handle transaction success ---
   useEffect(() => {
-    const processRequestConfirmation = async () => {
-      if (isRequestConfirmed && createRequestReceipt && selectedFile) {
-        toast.success('Registration request confirmed!', { id: 'tx-request' })
-
-        try {
-          // Upload the PDF first to get its CID
-          toast.loading('Uploading document to IPFS...', { id: 'upload' })
-          const documentCid = await uploadFileToIPFS(selectedFile)
-          toast.success('Document uploaded successfully!', { id: 'upload' })
-
-          // Create a JSON object with all the form data
-          const metadata = {
-            institutionName: form.getValues('institutionName'),
-            contactEmail: form.getValues('contactEmail'),
-            website: form.getValues('website'),
-            documentCid: documentCid, // Link to the PDF
-          };
-          // Upload the JSON object as a file to IPFS
-          toast.loading('Uploading metadata to IPFS...', { id: 'upload-json' });
-          const metadataFile = new File([JSON.stringify(metadata)], 'metadata.json', { type: 'application/json' });
-          const metadataCid = await uploadFileToIPFS(metadataFile);
-          toast.success('Metadata uploaded!', { id: 'upload-json' });
-
-          // Parse logs to get the requestId
-          const logs = parseEventLogs({
-            abi: CredentialRegistryABI,
-            logs: createRequestReceipt.logs,
-            eventName: 'RegistrationRequestCreated'
-          })
-
-          const requestId = logs[0]?.args?.requestId;
-
-          if (!requestId) {
-            throw new Error("Could not find requestId in transaction logs.")
-          }
-
-          // Trigger the second transaction with both arguments
-          toast.loading('Please confirm the final transaction...', { id: 'tx-fulfill' })
-          // Fulfill the registration with the CID of the METADATA file
-          fulfillRequest({
-            address: contractAddress,
-            abi: CredentialRegistryABI,
-            functionName: 'fulfillRegistration',
-            args: [requestId, metadataCid],
-          })
-
-        } catch (error) {
-          toast.error('Failed to process registration', {
-            description: error instanceof Error ? error.message : 'Please try again later',
-            id: 'upload'
-          })
-          setIsSubmitting(false)
-        }
-      }
-    }
-
-    processRequestConfirmation()
-  }, [isRequestConfirmed, createRequestReceipt, selectedFile, fulfillRequest, form])
-
-
-  // --- Step 3: Handle the final confirmation of the second transaction ---
-  useEffect(() => {
-    if (isFulfillConfirmed) {
-      toast.success('Registration submitted!', {
-        description: 'Your application will be reviewed by administrators.',
-        id: 'tx-fulfill'
-      })
-
-      setUserRoleForAddress(address!, 'guest')
-      form.reset()
-      setSelectedFile(null)
-      setFileError('')
-      router.replace('/')
-      setIsSubmitting(false)
-    }
-  }, [isFulfillConfirmed, address, form, router])
-
-
-  // --- Error Handling for both transactions ---
-  useEffect(() => {
-    if (createRequestError) {
-      // Check if it's a user rejection
-      const isUserRejection = createRequestError.message.toLowerCase().includes('user rejected') ||
-        createRequestError.message.toLowerCase().includes('user denied') ||
-        createRequestError.message.toLowerCase().includes('rejected');
-
-      if (isUserRejection) {
-        toast.error('Transaction cancelled', {
-          description: 'You cancelled the transaction in your wallet.',
-          id: 'tx-request'
-        });
-      } else {
-        toast.error('Request failed', {
-          description: createRequestError.message,
-          id: 'tx-request'
-        });
-      }
+    if (isConfirmed) {
+      toast.success('Transaction Confirmed!', {
+        description: 'Your application is now pending admin review.',
+        id: 'tx',
+      });
+      setUserRoleForAddress(address!, 'guest');
+      form.reset();
+      setSelectedFile(null);
+      setFileError('');
+      setUploadedCids([]); // Clear tracked CIDs on success
+      router.replace('/');
       setIsSubmitting(false);
     }
-    if (fulfillRequestError) {
-      const isUserRejection = fulfillRequestError.message.toLowerCase().includes('user rejected') ||
-        fulfillRequestError.message.toLowerCase().includes('user denied') ||
-        fulfillRequestError.message.toLowerCase().includes('rejected');
+  }, [isConfirmed, address, form, router]);
 
-      if (isUserRejection) {
-        toast.error('Transaction cancelled', {
-          description: 'You cancelled the transaction in your wallet.',
-          id: 'tx-fulfill'
-        });
-      } else {
-        toast.error('Fulfillment failed', {
-          description: fulfillRequestError.message,
-          id: 'tx-fulfill'
-        });
+  // --- Handle transaction error (including user rejection) ---
+  useEffect(() => {
+    if (error) {      
+      const isUserRejection = error.message.toLowerCase().includes('user rejected');
+      toast.error(isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed', {
+        description: isUserRejection ? 'You cancelled the transaction in your wallet.' : error.message,
+        id: 'tx',
+      });
+      
+      // Clean up uploaded files when transaction fails or is cancelled
+      if (uploadedCids.length > 0) {
+        toast.loading('Cleaning up uploaded files...', { id: 'cleanup' });
+        cleanupUploadedFiles(uploadedCids).then(() => {
+          toast.success('Files cleaned up successfully', { id: 'cleanup' });
+        })
       }
+      
       setIsSubmitting(false);
+      reset(); // Reset wagmi's writeContract state
     }
-  }, [createRequestError, fulfillRequestError])
+  }, [error, reset, uploadedCids]);
 
   const validateFile = (file: File): string | null => {
     if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
@@ -312,7 +253,7 @@ export default function RegisterPage() {
 
         <div className="bg-white p-6 rounded-lg shadow-sm border">
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(handleInitialSubmit)} className="space-y-6">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
                 control={form.control}
                 name="institutionName"

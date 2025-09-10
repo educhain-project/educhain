@@ -11,10 +11,11 @@ const routePermissions: Record<string, string[]> = {
   '/institution': ['institution'],
   '/student': ['student'],
   '/employer': ['employer'],
+  '/pending': ['pending'],
 }
 
 const publicRoutes = ['/verify', '/register']
-const roleSpecificUsers = ['admin', 'institution', 'student', 'employer']
+const roleSpecificUsers = ['admin', 'institution', 'student', 'employer', 'pending']
 
 interface RouteGuardProps {
   children: React.ReactNode

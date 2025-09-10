@@ -6,6 +6,7 @@ export type UserRole =
   | 'employer'
   | 'student'
   | 'guest'
+  | 'pending'
 
 export type WalletAddress = `0x${string}`
 

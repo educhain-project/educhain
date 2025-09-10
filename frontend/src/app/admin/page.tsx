@@ -18,6 +18,7 @@ import { InstitutionDetailsModal } from '@/app/admin/institution-details-modal'
 import { useAccount, useReadContract } from 'wagmi'
 import { useUserRole } from '@/hooks/use-user-role'
 import { CredentialRegistryABI } from '@/abis/CredentialRegistry'
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constant/addressConstant'
 // stored onchain
 type InstitutionInfo = {
   addr: `0x${string}`;
@@ -31,9 +32,6 @@ type InstitutionMetadata = {
   website: string;
   documentCid: string;
 }
-
-// deployed contract address
-const contractAddress = '0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9'; 
 
 export default function AdminDashboard() {
   const { address: connectedAddress, isConnected } = useAccount();
@@ -51,10 +49,9 @@ export default function AdminDashboard() {
     isLoading: isLoadingOnChain,
     error: onChainError 
   } = useReadContract({
-    address: contractAddress,
+    address: CREDENTIAL_REGISTRY_ADDRESS as `0x${string}`,
     abi: CredentialRegistryABI,
     functionName: 'getPendingInstitutions',
-    account: connectedAddress,
     query: {
       enabled: isConnected && !!connectedAddress && isAdmin,
     }

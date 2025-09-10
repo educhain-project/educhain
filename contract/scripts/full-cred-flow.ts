@@ -1,5 +1,4 @@
 import { network } from "hardhat";
-import { keccak256, encodePacked } from "viem";
 
 async function main() {
   console.log("🔍 Credential Registry Gas Analysis");
@@ -47,36 +46,18 @@ async function main() {
   const getStatusFromLog = (data: `0x${string}`) =>
     Number(BigInt("0x" + data.slice(66, 130)));
 
-  // 1. INSTITUTION VERIFICATION WORKFLOW
-  console.log("\n🎭 1. INSTITUTION VERIFICATION WORKFLOW");
-  console.log("-".repeat(40));
-
-  // Institution submits for verification (Step 1: Create registration request)
-  const createRequestTx = await credentialRegistry.write.createRegistrationRequest({
-    account: institution.account,
-  });
-  const createRequestReceipt = await publicClient.waitForTransactionReceipt({
-    hash: createRequestTx,
-  });
-
-  // Step 2: Fulfill registration with IPFS CID
-  // Generate the same request ID that the contract would generate
-  const block = await publicClient.getBlock({ blockNumber: createRequestReceipt.blockNumber });
-  const requestId = keccak256(encodePacked(['address', 'uint256'], [institution.account!.address, block.timestamp]));
-  
-  const fulfillTx = await credentialRegistry.write.fulfillRegistration(
-    [requestId, "QmInstitutionVerification123"],
+  // Institution submits for verification with single registerInstitution call
+  const registerInstitutionTx = await credentialRegistry.write.registerInstitution(
+    ["QmInstitutionVerification123"],
     { account: institution.account }
   );
-  const fulfillReceipt = await publicClient.waitForTransactionReceipt({
-    hash: fulfillTx,
+  const registerInstitutionReceipt = await publicClient.waitForTransactionReceipt({
+    hash: registerInstitutionTx,
   });
-  
-  // Calculate total gas for both steps
-  const totalGas = createRequestReceipt.gasUsed + fulfillReceipt.gasUsed;
+
   gasResults["submitInstitution"] = {
-    gas: totalGas,
-    cost: calculateCost(totalGas),
+    gas: registerInstitutionReceipt.gasUsed,
+    cost: calculateCost(registerInstitutionReceipt.gasUsed),
   };
 
   // Admin approves institution
@@ -323,7 +304,7 @@ async function main() {
   const workflows = {
     "Institution Submission": {
       operations: ["submitInstitution"],
-      description: "Submit institution for verification",
+      description: "Register institution with IPFS CID",
     },
     "Institution Approval": {
       operations: ["approveInstitution"],
@@ -347,7 +328,7 @@ async function main() {
     },
     "Complete Institution Onboarding": {
       operations: ["submitInstitution", "approveInstitution", "singleIssue"],
-      description: "Submit + approve institution + issue first credential",
+      description: "Register + approve institution + issue first credential",
     },
     "Graduate 10 Students (Batch)": {
       operations: ["batch10"],
@@ -391,7 +372,7 @@ async function main() {
     const approveGas = Number(gasResults["approveInstitution"].gas);
     const totalOnboardingGas = submitGas + approveGas;
 
-    console.log(`  Submit for verification: ${submitGas} gas`);
+    console.log(`  Register institution: ${submitGas} gas`);
     console.log(`  Admin approval: ${approveGas} gas`);
     console.log(`  Total onboarding cost: ${totalOnboardingGas} gas`);
   }
@@ -445,7 +426,7 @@ async function main() {
   console.log("• View functions (verify, read) have no gas cost");
   console.log("• Batch operations provide significant gas savings");
   console.log(
-    "• Institution verification is two-step process (submit + approve)"
+    "• Institution registration is now single-step process (register + approve)"
   );
   console.log(
     "• Students and employers can interact directly (no registration needed)"
