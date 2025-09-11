@@ -29,7 +29,7 @@ export default function PendingPage() {
           Application Under Review
         </h1>
         <p className="text-lg text-gray-600">
-          Your institution registration is being reviewed by our admin team
+          Your institution registration is being reviewed by admin team
         </p>
       </div>
     </div>
