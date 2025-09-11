@@ -6,3 +6,5 @@ export {
   mapToPendingInstitution,
   mapToApprovedInstitution,
 } from './use-institution-metadata'
+
+export { useIssuedCredentials } from './use-issued-credentials'

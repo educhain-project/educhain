@@ -1,26 +1,24 @@
 'use client'
 
 import { useState } from 'react'
-import { mockCredentials } from '@/mock'
 import { DashboardOverview } from '@/app/institution/dashboard-overview'
 import { QuickIssueForm } from '@/app/institution/quick-issue-form'
 import { BatchIssueModal } from '@/app/institution/batch-issue-modal'
 import { IssuedCredentialsTable } from '@/app/institution/issued-credentials-table'
+import { useIssuedCredentials } from '@/hooks'
 
 export default function InstitutionPage() {
   const [isQuickIssueOpen, setIsQuickIssueOpen] = useState(false)
   const [isBatchIssueOpen, setIsBatchIssueOpen] = useState(false)
 
-  // Mock issued credentials (sorted by date, newest first)
-  const issuedCredentials = mockCredentials
-    .filter((credential) => credential.status === 'issued')
-    .sort(
-      (a, b) =>
-        new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime()
-    )
+  // Load issued credentials from the smart contract for the connected institution
+  const { credentials, isLoading, error } = useIssuedCredentials()
 
-  // Calculate total credentials issued from mock data
-  const totalCredentialsIssued = mockCredentials.length
+  // Only show currently issued (non-revoked) in the table; already sorted by hook (newest first)
+  const issuedCredentials = credentials.filter((c) => c.status === 'issued')
+
+  // Lifetime issuance count (including revoked) for overview
+  const totalCredentialsIssued = credentials.length
 
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -50,6 +48,14 @@ export default function InstitutionPage() {
       </div>
 
       {/* Issued Credentials Table */}
+      {isLoading ? (
+        <div className="text-sm text-muted-foreground">
+          Fetching issued credentials from chain...
+        </div>
+      ) : null}
+      {error ? (
+        <div className="text-sm text-red-600">Failed to load credentials: {error}</div>
+      ) : null}
       <IssuedCredentialsTable credentials={issuedCredentials} />
     </div>
   )

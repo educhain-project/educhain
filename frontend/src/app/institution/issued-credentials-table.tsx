@@ -70,8 +70,36 @@ export function IssuedCredentialsTable({
     }).format(date)
   }
 
-  const handleViewCredential = (credential: Credential) => {
-    const pdfUrl = `data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFszIDAgUl0KL0NvdW50IDEKPD4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAyIDAgUgovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA0IDAgUgo+Pgo+PgovTWVkaWFCb3ggWzAgMCA2MTIgNzkyXQovQ29udGVudHMgNSAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL0ZvbnQKL1N1YnR5cGUgL1R5cGUxCi9CYXNlRm9udCAvSGVsdmV0aWNhCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9MZW5ndGggNDQKPj4Kc3RyZWFtCkJUCi9GMSAyNCBUZgo1MCA3MDAgVGQKKENyZWRlbnRpYWwgUERGKSBUagpFVApzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZgowMDAwMDAwMDE1IDAwMDAwIG4KMDAwMDAwMDA2NiAwMDAwMCBuCjAwMDAwMDAxMjUgMDAwMDAgbgowMDAwMDAwMjc5IDAwMDAwIG4KMDAwMDAwMDM3NiAwMDAwMCBuCnRyYWlsZXIKPDwKL1NpemUgNgovUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKNDcwCiUlRU9G`
+  // Resolve a usable document URL for a credential, preferring embedded documentUrl,
+  // then falling back to fetching metadata JSON via its ipfsHash (metadata CID).
+  const resolveDocumentUrl = async (credential: Credential): Promise<string | null> => {
+    const IPFS_GATEWAY = 'https://gateway.pinata.cloud/ipfs/'
+    if (credential.documentUrl) return credential.documentUrl
+    if (!credential.ipfsHash) return null
+    try {
+      const res = await fetch(`${IPFS_GATEWAY}${credential.ipfsHash}`)
+      if (!res.ok) return null
+      const meta = (await res.json()) as { documentCid?: string }
+      if (meta?.documentCid) return `${IPFS_GATEWAY}${meta.documentCid}`
+    } catch {
+      // fallthrough
+    }
+    return null
+  }
+
+  const sanitizeFilename = (s: string) =>
+    s
+      .trim()
+      .replace(/\s+/g, '_')
+      .replace(/[^a-zA-Z0-9_\-\.]/g, '')
+      .slice(0, 80)
+
+  const handleViewCredential = async (credential: Credential) => {
+    const url = await resolveDocumentUrl(credential)
+    if (!url) {
+      toast.error('Document not available for this credential')
+      return
+    }
 
     const newWindow = window.open('', '_blank')
     if (newWindow) {
@@ -85,7 +113,7 @@ export function IssuedCredentialsTable({
             </style>
           </head>
           <body>
-            <iframe src="${pdfUrl}" type="application/pdf"></iframe>
+            <iframe src="${url}" type="application/pdf"></iframe>
           </body>
         </html>
       `)
@@ -95,8 +123,36 @@ export function IssuedCredentialsTable({
     }
   }
 
-  const handleDownloadCredential = (credential: Credential) => {
-    toast.success(`Downloaded credential for ${credential.studentName}`)
+  const handleDownloadCredential = async (credential: Credential) => {
+    try {
+      const url = await resolveDocumentUrl(credential)
+      if (!url) {
+        toast.error('Document not available for this credential')
+        return
+      }
+
+      const res = await fetch(url)
+      if (!res.ok) {
+        toast.error('Failed to download credential document')
+        return
+      }
+      const blob = await res.blob()
+      const objectUrl = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      const base =
+        `${sanitizeFilename(credential.studentName || 'student')}` +
+        `_${sanitizeFilename(credential.credentialName || 'credential')}.pdf`
+      a.href = objectUrl
+      a.download = base
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      window.URL.revokeObjectURL(objectUrl)
+
+      toast.success(`Downloaded credential for ${credential.studentName}`)
+    } catch {
+      toast.error('Failed to download credential document')
+    }
   }
 
   const handleCopyAddress = (address: string) => {
