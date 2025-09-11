@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { PlusIcon, TrashIcon } from 'lucide-react'
+import { TrashIcon } from 'lucide-react'
 import type { BatchCredential } from '@/types'
 
 interface BatchCredentialsTableProps {
@@ -11,7 +11,6 @@ interface BatchCredentialsTableProps {
     field: keyof Omit<BatchCredential, 'id' | 'errors'>,
     value: string
   ) => void
-  onAddCredential: () => void
   onRemoveCredential: (id: string) => void
   onClearAll: () => void
   isSubmitting: boolean
@@ -20,7 +19,6 @@ interface BatchCredentialsTableProps {
 export function BatchCredentialsTable({
   batchCredentials,
   onUpdateCredential,
-  onAddCredential,
   onRemoveCredential,
   onClearAll,
   isSubmitting,
@@ -30,18 +28,11 @@ export function BatchCredentialsTable({
       <div className="text-center py-8 border-2 border-dashed border-gray-300 rounded-lg">
         <div className="space-y-4">
           <div>
-            <PlusIcon className="mx-auto h-8 w-8 text-gray-400" />
-            <p className="mt-2 text-sm text-gray-600">
-              No credentials to display
-            </p>
+            <p className="text-sm text-gray-600">No credentials to display</p>
             <p className="text-xs text-gray-500">
-              Upload a CSV file or add credentials manually
+              Upload a CSV file to get started
             </p>
           </div>
-          <Button variant="outline" onClick={onAddCredential}>
-            <PlusIcon className="h-4 w-4 mr-2" />
-            Add First Credential
-          </Button>
         </div>
       </div>
     )
@@ -51,10 +42,6 @@ export function BatchCredentialsTable({
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <Label>Credential Data ({batchCredentials.length} credentials)</Label>
-        <Button variant="outline" size="sm" onClick={onAddCredential}>
-          <PlusIcon className="h-4 w-4 mr-2" />
-          Add Row
-        </Button>
       </div>
 
       <div className="border rounded-lg overflow-hidden">
