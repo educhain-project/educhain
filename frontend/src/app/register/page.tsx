@@ -19,7 +19,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { setUserRoleForAddress } from '@/mock'
-import { CredentialRegistryABI } from '@/abis/CredentialRegistry'
+import { CredentialRegistryABI } from '@/constants/abi'
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi'
 import { uploadFileToIPFS, unpinFileFromIPFS } from '@/app/api/ipfs'
 import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'

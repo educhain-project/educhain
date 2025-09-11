@@ -17,7 +17,7 @@ import { ApprovedEmployersTable } from '@/app/admin/approved-employers-table'
 import { InstitutionDetailsModal } from '@/app/admin/institution-details-modal'
 import { useAccount, useReadContract } from 'wagmi'
 import { useUserRole } from '@/hooks/use-user-role'
-import { CredentialRegistryABI } from '@/abis/CredentialRegistry'
+import { CredentialRegistryABI } from '@/constants/abi'
 import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 
 type InstitutionMetadata = {

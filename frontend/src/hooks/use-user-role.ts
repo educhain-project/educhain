@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { useAccount, useReadContract } from 'wagmi'
 import type { UserRole } from '@/types'
-import { CredentialRegistryABI } from '@/abis/CredentialRegistry'
+import { CredentialRegistryABI } from '@/constants/abi'
 import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 
 // Enum mapping from the smart contract
