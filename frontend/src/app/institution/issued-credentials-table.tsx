@@ -21,6 +21,7 @@ import {
   SearchIcon,
   CalendarIcon,
   FileTextIcon,
+  CopyIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Credential } from '@/types'
@@ -98,6 +99,17 @@ export function IssuedCredentialsTable({
     toast.success(`Downloaded credential for ${credential.studentName}`)
   }
 
+  const handleCopyAddress = (address: string) => {
+    navigator.clipboard
+      .writeText(address)
+      .then(() => {
+        toast.success('Wallet address copied to clipboard')
+      })
+      .catch(() => {
+        toast.error('Failed to copy wallet address')
+      })
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -134,7 +146,6 @@ export function IssuedCredentialsTable({
                   <TableRow>
                     <TableHead>Student Name</TableHead>
                     <TableHead>Credential Name</TableHead>
-                    <TableHead>Wallet Address</TableHead>
                     <TableHead>Issue Date</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -143,15 +154,29 @@ export function IssuedCredentialsTable({
                   {paginatedCredentials.map((credential) => (
                     <TableRow key={credential.id}>
                       <TableCell className="font-medium">
-                        {credential.studentName}
-                      </TableCell>
-                      <TableCell>{credential.credentialName}</TableCell>
-                      <TableCell>
-                        <div className="text-sm font-mono text-muted-foreground">
-                          {credential.studentAddress.slice(0, 6)}...
-                          {credential.studentAddress.slice(-4)}
+                        <div>
+                          <div className="font-medium">
+                            {credential.studentName}
+                          </div>
+                          <div className="flex items-center gap-1 text-xs font-mono text-muted-foreground mt-1">
+                            <span>
+                              {credential.studentAddress.slice(0, 6)}...
+                              {credential.studentAddress.slice(-4)}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-4 w-4 p-0"
+                              onClick={() =>
+                                handleCopyAddress(credential.studentAddress)
+                              }
+                            >
+                              <CopyIcon className="h-1.5 w-1.5" />
+                            </Button>
+                          </div>
                         </div>
                       </TableCell>
+                      <TableCell>{credential.credentialName}</TableCell>
                       <TableCell>
                         <div className="flex items-center text-sm text-gray-600">
                           <CalendarIcon className="h-4 w-4 mr-2" />
