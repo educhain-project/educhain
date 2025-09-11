@@ -1,4 +1,5 @@
 'use server'
+
 import { pinata } from '@/lib/pinata'
 
 export async function uploadFileToIPFS(file: File): Promise<string> {

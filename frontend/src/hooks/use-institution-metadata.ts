@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
 import type { InstitutionRegistrationRequest, Institution } from '@/types'
+import type { Address } from 'viem'
+import { IPFS_GATEWAY } from '@/constants'
 
 type InstitutionMetadata = {
   institutionName: string
@@ -10,7 +12,7 @@ type InstitutionMetadata = {
 }
 
 type OnChainInstitution = {
-  readonly addr: `0x${string}`
+  readonly addr: Address
   readonly cid: string
   readonly role: number
 }
@@ -44,9 +46,7 @@ export function useInstitutionMetadata<T>(config: InstitutionFetchConfig<T>) {
       try {
         const requests = data.map(async (info) => {
           try {
-            const response = await fetch(
-              `https://gateway.pinata.cloud/ipfs/${info.cid}`
-            )
+            const response = await fetch(`${IPFS_GATEWAY}${info.cid}`)
             if (!response.ok) {
               throw new Error(`Failed to fetch IPFS data for CID: ${info.cid}`)
             }
@@ -100,7 +100,7 @@ export const mapToPendingInstitution = (
   role: 'institution' as const,
   submittedDate: new Date(), // Placeholder
   documentUrl: metadata.documentCid
-    ? `https://gateway.pinata.cloud/ipfs/${metadata.documentCid}`
+    ? `${IPFS_GATEWAY}${metadata.documentCid}`
     : '',
   ipfsHash: info.cid,
 })
@@ -118,6 +118,6 @@ export const mapToApprovedInstitution = (
   submittedDate: new Date(), // Placeholder (no timestamp on-chain)
   approvedDate: new Date(), // Placeholder
   documentUrl: metadata.documentCid
-    ? `https://gateway.pinata.cloud/ipfs/${metadata.documentCid}`
+    ? `${IPFS_GATEWAY}${metadata.documentCid}`
     : undefined,
 })

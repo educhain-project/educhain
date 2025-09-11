@@ -26,7 +26,7 @@ import {
   useReadContract,
 } from 'wagmi'
 import { CredentialRegistryABI } from '@/constants/abi'
-import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
+import { CREDENTIAL_REGISTRY_ADDRESS, IPFS_GATEWAY } from '@/constants'
 import type { Address } from 'viem'
 import {
   uploadFileToIPFS,
@@ -154,9 +154,7 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
           }
         }
         if (institutionCid) {
-          const res = await fetch(
-            `https://gateway.pinata.cloud/ipfs/${institutionCid}`
-          )
+          const res = await fetch(`${IPFS_GATEWAY}${institutionCid}`)
           if (res.ok) {
             const meta = await res.json()
             if (

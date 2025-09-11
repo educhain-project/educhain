@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Credential } from '@/types'
+import { IPFS_GATEWAY } from '@/constants'
 
 interface IssuedCredentialsTableProps {
   credentials: Credential[]
@@ -72,8 +73,9 @@ export function IssuedCredentialsTable({
 
   // Resolve a usable document URL for a credential, preferring embedded documentUrl,
   // then falling back to fetching metadata JSON via its ipfsHash (metadata CID).
-  const resolveDocumentUrl = async (credential: Credential): Promise<string | null> => {
-    const IPFS_GATEWAY = 'https://gateway.pinata.cloud/ipfs/'
+  const resolveDocumentUrl = async (
+    credential: Credential
+  ): Promise<string | null> => {
     if (credential.documentUrl) return credential.documentUrl
     if (!credential.ipfsHash) return null
     try {

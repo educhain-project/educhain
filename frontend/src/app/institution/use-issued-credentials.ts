@@ -5,7 +5,7 @@ import { useAccount, useReadContract, useReadContracts } from 'wagmi'
 import type { Address } from 'viem'
 
 import { CredentialRegistryABI } from '@/constants/abi'
-import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
+import { CREDENTIAL_REGISTRY_ADDRESS, IPFS_GATEWAY } from '@/constants'
 import type { Credential } from '@/types'
 import { useUserRole } from '@/hooks/use-user-role'
 
@@ -24,8 +24,6 @@ type CredentialMetadata = {
   issuedAt?: string
   documentCid?: string
 }
-
-const IPFS_GATEWAY = 'https://gateway.pinata.cloud/ipfs/'
 
 export function useIssuedCredentials() {
   const { address, isConnected } = useAccount()
@@ -49,7 +47,6 @@ export function useIssuedCredentials() {
     query: {
       enabled: Boolean(isConnected && address && isInstitution),
       refetchOnWindowFocus: false,
-      // cacheTime kept default
     },
   })
 

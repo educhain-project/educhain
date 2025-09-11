@@ -7,4 +7,4 @@ export {
   mapToApprovedInstitution,
 } from './use-institution-metadata'
 
-export { useIssuedCredentials } from './use-issued-credentials'
+export { useIssuedCredentials } from '../app/institution/use-issued-credentials'
