@@ -120,6 +120,9 @@ export default function RegisterPage() {
         args: [metadataCid],
       })
     } catch (err) {
+      toast.dismiss('upload-pdf')
+      toast.dismiss('upload-meta')
+      toast.dismiss('tx')
       await cleanupUploadedFiles(uploadedCidsForCleanup)
       toast.error('Registration failed during upload', {
         description:
