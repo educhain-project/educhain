@@ -38,6 +38,7 @@ export default function AdminDashboard() {
     data: institutionRequests,
     isLoading: isLoadingOnChain,
     error: onChainError,
+    refetch: refetchPendingInstitutions,
   } = useReadContract({
     address: CREDENTIAL_REGISTRY_ADDRESS,
     abi: CredentialRegistryABI,
@@ -51,6 +52,7 @@ export default function AdminDashboard() {
     data: verifiedInstitutions,
     isLoading: isLoadingVerifiedOnChain,
     error: verifiedOnChainError,
+    refetch: refetchVerifiedInstitutions,
   } = useReadContract({
     address: CREDENTIAL_REGISTRY_ADDRESS,
     abi: CredentialRegistryABI,
@@ -126,20 +128,14 @@ export default function AdminDashboard() {
     setIsDetailsModalOpen(true)
   }
 
-  const handleApproveRequest = (requestId: string) => {
-    // For now, just show success message since we're using read-only contract data
-    // In a full implementation, this would call the smart contract's approve function
-    toast.success(
-      `Approval functionality would be triggered for request ${requestId}`
-    )
+  const handleApproveRequest = () => {
+    refetchPendingInstitutions()
+    refetchVerifiedInstitutions()
   }
 
-  const handleRejectRequest = (requestId: string) => {
-    // For now, just show success message since we're using read-only contract data
-    // In a full implementation, this would call the smart contract's reject function
-    toast.success(
-      `Rejection functionality would be triggered for request ${requestId}`
-    )
+  const handleRejectRequest = () => {
+    refetchPendingInstitutions()
+    refetchVerifiedInstitutions()
   }
 
   const handleCopyToClipboard = async (text: string) => {

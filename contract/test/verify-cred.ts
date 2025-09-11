@@ -5,53 +5,51 @@ import type { PublicClient, WalletClient, Address } from "viem";
 
 describe("Credential Verification Tests", function () {
   let credentialRegistry: any;
-	let viem: any;
-	let publicClient: PublicClient;
-	let institution: WalletClient;
-	let student: WalletClient;
-	let admin: WalletClient;
-	let unregistered: WalletClient;
-	let other: WalletClient;
-	let newWallet: WalletClient; // For generating a fresh wallet
+  let viem: any;
+  let publicClient: PublicClient;
+  let institution: WalletClient;
+  let student: WalletClient;
+  let admin: WalletClient;
+  let unregistered: WalletClient;
+  let other: WalletClient;
+  let newWallet: WalletClient; // For generating a fresh wallet
 
-	beforeEach(async function () {
-		const networkConnection = await network.connect();
-		viem = networkConnection.viem;
-		publicClient = await viem.getPublicClient();
-		const wallets = await viem.getWalletClients();
-		[institution, student, admin, unregistered, other, newWallet] = wallets;
+  beforeEach(async function () {
+    const networkConnection = await network.connect();
+    viem = networkConnection.viem;
+    publicClient = await viem.getPublicClient();
+    const wallets = await viem.getWalletClients();
+    [institution, student, admin, unregistered, other, newWallet] = wallets;
 
-		// Deploy contract with admin
-		credentialRegistry = await viem.deployContract('CredentialRegistry', [
-			[admin.account!.address], // Array of admin addresses
-		]);
+    // Deploy contract with admin
+    credentialRegistry = await viem.deployContract("CredentialRegistry", [
+      [admin.account!.address], // Array of admin addresses
+    ]);
 
-		// Set up institution - submit for verification and approve
-		await credentialRegistry.write.submitInstitutionForVerification(
-			['QmInitInstitution'],
-			{
-				account: institution.account,
-			}
-		);
-		await credentialRegistry.write.approveInstitution(
-			[institution.account!.address],
-			{
-				account: admin.account,
-			}
-		);
-		
-	});
+    // Set up institution - submit for verification and approve
+    await credentialRegistry.write.submitInstitutionForVerification(
+      ["QmInitInstitution"],
+      {
+        account: institution.account,
+      }
+    );
+    await credentialRegistry.write.approveInstitution(
+      [institution.account!.address],
+      {
+        account: admin.account,
+      }
+    );
+  });
 
-	describe("Basic Credential Verification", function () {
-		it("Should verify valid credential returns true", async function () {
-			const cid = "QmValidCredentialTest";
+  describe("Basic Credential Verification", function () {
+    it("Should verify valid credential returns true", async function () {
+      const cid = "QmValidCredentialTest";
 
       // Issue credential
-      const txHash = await credentialRegistry.write.issueCredential([
-        institution.account!.address,
-        student.account!.address,
-        cid,
-      ]);
+      const txHash = await credentialRegistry.write.issueCredential(
+        [student.account!.address, cid],
+        { account: institution.account }
+      );
 
       const receipt = await publicClient.waitForTransactionReceipt({
         hash: txHash,
@@ -95,11 +93,10 @@ describe("Credential Verification Tests", function () {
       const cid = "QmRevokedCredentialTest";
 
       // Issue credential
-      const txHash = await credentialRegistry.write.issueCredential([
-        institution.account!.address,
-        student.account!.address,
-        cid,
-      ]);
+      const txHash = await credentialRegistry.write.issueCredential(
+        [student.account!.address, cid],
+        { account: institution.account }
+      );
 
       const receipt = await publicClient.waitForTransactionReceipt({
         hash: txHash,
@@ -140,11 +137,10 @@ describe("Credential Verification Tests", function () {
       const cid = "QmPublicVerificationTest";
 
       // Issue credential
-      const txHash = await credentialRegistry.write.issueCredential([
-        institution.account!.address,
-        student.account!.address,
-        cid,
-      ]);
+      const txHash = await credentialRegistry.write.issueCredential(
+        [student.account!.address, cid],
+        { account: institution.account }
+      );
 
       const receipt = await publicClient.waitForTransactionReceipt({
         hash: txHash,
@@ -206,11 +202,10 @@ describe("Credential Verification Tests", function () {
       const cid = "QmDetailedCredentialTest";
 
       // Issue credential
-      const txHash = await credentialRegistry.write.issueCredential([
-        institution.account!.address,
-        student.account!.address,
-        cid,
-      ]);
+      const txHash = await credentialRegistry.write.issueCredential(
+        [student.account!.address, cid],
+        { account: institution.account }
+      );
 
       const receipt = await publicClient.waitForTransactionReceipt({
         hash: txHash,
@@ -278,11 +273,10 @@ describe("Credential Verification Tests", function () {
       const cid = "QmRevocationDetailsTest";
 
       // Issue credential
-      const txHash = await credentialRegistry.write.issueCredential([
-        institution.account!.address,
-        student.account!.address,
-        cid,
-      ]);
+      const txHash = await credentialRegistry.write.issueCredential(
+        [student.account!.address, cid],
+        { account: institution.account }
+      );
 
       const receipt = await publicClient.waitForTransactionReceipt({
         hash: txHash,
