@@ -1,4 +1,5 @@
-import { useState } from 'react'
+'use client'
+import { useState, useEffect } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,21 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { PlusIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { useUserRole } from '@/hooks/use-user-role'
+import {
+  useWriteContract,
+  useWaitForTransactionReceipt,
+  useReadContract,
+} from 'wagmi'
+import { CredentialRegistryABI } from '@/constants/abi'
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
+import type { Address } from 'viem'
+import {
+  uploadFileToIPFS,
+  uploadJSONToIPFS,
+  unpinFileFromIPFS,
+} from '@/app/api/ipfs'
+import { generateCredentialPdf } from '@/lib/pdf'
 
 interface QuickIssueFormProps {
   isOpen: boolean
@@ -26,6 +42,7 @@ interface QuickIssueFormProps {
 
 export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [uploadedCids, setUploadedCids] = useState<string[]>([])
   const [formData, setFormData] = useState({
     studentName: '',
     studentAddress: '',
@@ -37,6 +54,28 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
     credentialName: '',
   })
 
+  // Wallet/role and contract hooks
+  const { isConnected, address, isInstitution } = useUserRole()
+  const { writeContract, data: hash, error, reset } = useWriteContract()
+  const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
+  const { data: userData } = useReadContract({
+    address: CREDENTIAL_REGISTRY_ADDRESS,
+    abi: CredentialRegistryABI,
+    functionName: 'users',
+    args: address ? [address] : undefined,
+    query: {
+      enabled: Boolean(isConnected && address),
+    },
+  })
+
+  const cleanupUploadedFiles = async (cids: string[]) => {
+    for (const cid of cids) {
+      try {
+        await unpinFileFromIPFS(cid)
+      } catch {}
+    }
+    setUploadedCids([])
+  }
   const validateField = (field: string, value: string) => {
     let error = ''
 
@@ -89,33 +128,149 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
     const hasEmptyFields = Object.values(formData).some(
       (value) => !value.trim()
     )
-    return !hasErrors && !hasEmptyFields
+    return !hasErrors && !hasEmptyFields && isConnected && isInstitution
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    if (!isFormValid()) return
+    if (!isFormValid()) {
+      toast.error('Form is invalid or wallet not connected/authorized')
+      return
+    }
 
     setIsSubmitting(true)
+    const uploadedCidsForCleanup: string[] = []
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 2000))
-
-      if (Math.random() > 0.2) {
-        toast.success('Credential issued successfully!')
-        setFormData({ studentName: '', studentAddress: '', credentialName: '' })
-        setErrors({ studentName: '', studentAddress: '', credentialName: '' })
-        onOpenChange(false)
-      } else {
-        toast.error('Failed to issue credential. Please try again.')
+      // Resolve institution name from on-chain users[address].cid metadata (fallback to address)
+      let issuerName = address ?? 'Unknown issuer'
+      try {
+        let institutionCid: string | undefined
+        if (Array.isArray(userData)) {
+          const tuple = userData as readonly [number, string]
+          if (typeof tuple[1] === 'string') {
+            institutionCid = tuple[1]
+          }
+        }
+        if (institutionCid) {
+          const res = await fetch(
+            `https://gateway.pinata.cloud/ipfs/${institutionCid}`
+          )
+          if (res.ok) {
+            const meta = await res.json()
+            if (
+              meta?.institutionName &&
+              typeof meta.institutionName === 'string'
+            ) {
+              issuerName = meta.institutionName
+            }
+          }
+        }
+      } catch {
+        // ignore and fallback to address
       }
-    } catch {
-      toast.error('An error occurred while issuing credential')
-    } finally {
+
+      // 1) Generate PDF
+      toast.loading('Generating credential PDF...', { id: 'gen-pdf' })
+      const pdfFile = await generateCredentialPdf({
+        studentName: formData.studentName.trim(),
+        credentialName: formData.credentialName.trim(),
+        issuerName,
+        issuerAddress: address as string,
+        issuedAt: new Date(),
+      })
+      toast.success('PDF generated!', { id: 'gen-pdf' })
+
+      // 2) Upload PDF to IPFS
+      toast.loading('Uploading document...', { id: 'upload-pdf' })
+      const documentCid = await uploadFileToIPFS(pdfFile)
+      uploadedCidsForCleanup.push(documentCid)
+      setUploadedCids((prev) => [...prev, documentCid])
+      toast.success('Document uploaded!', { id: 'upload-pdf' })
+
+      // 3) Create and upload metadata JSON
+      const metadata = {
+        studentName: formData.studentName.trim(),
+        credentialName: formData.credentialName.trim(),
+        issuerAddress: address,
+        issuerName,
+        issuedAt: new Date().toISOString(),
+        documentCid,
+      }
+
+      toast.loading('Uploading credential metadata...', { id: 'upload-meta' })
+      const metadataCid = await uploadJSONToIPFS(metadata)
+      uploadedCidsForCleanup.push(metadataCid)
+      setUploadedCids((prev) => [...prev, metadataCid])
+      toast.success('Metadata uploaded!', { id: 'upload-meta' })
+
+      // 4) Contract call
+      toast.loading('Please confirm the transaction in your wallet...', {
+        id: 'tx',
+      })
+      writeContract({
+        address: CREDENTIAL_REGISTRY_ADDRESS,
+        abi: CredentialRegistryABI,
+        functionName: 'issueCredential',
+        args: [formData.studentAddress as Address, metadataCid],
+      })
+    } catch (err) {
+      toast.dismiss('gen-pdf')
+      toast.dismiss('upload-pdf')
+      toast.dismiss('upload-meta')
+      toast.dismiss('tx')
+      await cleanupUploadedFiles(uploadedCidsForCleanup)
+      toast.error('Issuance failed during upload', {
+        description:
+          err instanceof Error ? err.message : 'An unknown error occurred.',
+      })
       setIsSubmitting(false)
     }
   }
+
+  // Handle transaction success
+  // When confirmed, notify and reset/close
+  useEffect(() => {
+    if (isConfirmed) {
+      toast.success('Credential issued successfully!', { id: 'tx' })
+      setFormData({ studentName: '', studentAddress: '', credentialName: '' })
+      setErrors({ studentName: '', studentAddress: '', credentialName: '' })
+      setUploadedCids([])
+      onOpenChange(false)
+      setIsSubmitting(false)
+    }
+  }, [isConfirmed, onOpenChange])
+
+  // Handle transaction error (incl. user rejection)
+  useEffect(() => {
+    if (error) {
+      const msg = error.message?.toLowerCase?.() || ''
+      const isUserRejection =
+        msg.includes('user rejected') ||
+        msg.includes('user rejected the request')
+      toast.error(
+        isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed',
+        {
+          description: isUserRejection
+            ? 'You cancelled the transaction in your wallet.'
+            : error.message,
+          id: 'tx',
+        }
+      )
+
+      if (isUserRejection && uploadedCids.length > 0) {
+        toast.loading('Cleaning up uploaded files...', { id: 'cleanup' })
+        cleanupUploadedFiles(uploadedCids).then(() => {
+          toast.success('Files cleaned up successfully', { id: 'cleanup' })
+        })
+      }
+
+      setIsSubmitting(false)
+      reset()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error])
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
