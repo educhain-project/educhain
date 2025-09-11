@@ -488,19 +488,6 @@ export const CredentialRegistryABI = [
     {
       "inputs": [
         {
-          "internalType": "string",
-          "name": "cid",
-          "type": "string"
-        }
-      ],
-      "name": "registerInstitution",
-      "outputs": [],
-      "stateMutability": "nonpayable",
-      "type": "function"
-    },
-    {
-      "inputs": [
-        {
           "internalType": "address",
           "name": "institution",
           "type": "address"
@@ -616,6 +603,19 @@ export const CredentialRegistryABI = [
         }
       ],
       "name": "submitApplication",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "cid",
+          "type": "string"
+        }
+      ],
+      "name": "submitInstitutionForVerification",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"

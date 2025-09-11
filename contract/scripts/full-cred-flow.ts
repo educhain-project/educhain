@@ -46,8 +46,8 @@ async function main() {
   const getStatusFromLog = (data: `0x${string}`) =>
     Number(BigInt("0x" + data.slice(66, 130)));
 
-  // Institution submits for verification with single registerInstitution call
-  const registerInstitutionTx = await credentialRegistry.write.registerInstitution(
+  // Institution submits for verification with single submitInstitutionForVerification call
+  const registerInstitutionTx = await credentialRegistry.write.submitInstitutionForVerification(
     ["QmInstitutionVerification123"],
     { account: institution.account }
   );

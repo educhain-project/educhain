@@ -19,7 +19,7 @@ export function useUserRole() {
   const { address, isConnected } = useAccount()
   // --- Fetch the user's role directly from the smart contract ---
   const { data: contractRole, isLoading: isLoadingRole } = useReadContract({
-    address: CREDENTIAL_REGISTRY_ADDRESS as `0x${string}`,
+    address: CREDENTIAL_REGISTRY_ADDRESS,
     abi: CredentialRegistryABI,
     functionName: 'getRole',
     // Pass the connected address as an argument to the getRole function

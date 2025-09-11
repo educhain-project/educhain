@@ -1,9 +1,8 @@
-// In your new file: src/lib/ipfs.ts (or add to an existing lib file)
-
+'use server'
 import { pinata } from '@/lib/pinata'
 
 // This function encapsulates the logic for uploading a file to Pinata.
-// It takes a File object as input and returns the IPFS CID as a string.
+
 export async function uploadFileToIPFS(file: File): Promise<string> {
   try {
     // Get signed upload URL
@@ -61,7 +60,7 @@ export async function unpinFileFromIPFS(cid: string): Promise<boolean> {
     } else {
       return false;
     }
-  } catch (error) {
+  } catch{
     return false;
   }
 }

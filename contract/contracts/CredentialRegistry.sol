@@ -98,9 +98,10 @@ contract CredentialRegistry {
         return _verifiedInstitutions;
     }
 
-    function registerInstitution(string calldata cid) external {
+    function submitInstitutionForVerification(string calldata cid) external {
         require(users[msg.sender].role == Role.None, "User already has a role");
-
+        require(users[msg.sender].role != Role.Pending, "Institution is already pending verification");
+        require(bytes(cid).length > 0, "CID cannot be empty");
         // Now, perform the original registration logic
         users[msg.sender].role = Role.Pending;
         users[msg.sender].cid = cid;

@@ -62,7 +62,6 @@ export default function RegisterPage() {
     },
   })
 
-    // --- Hook for the SINGLE transaction process ---
   const {
     writeContract,
     data: hash,
@@ -78,10 +77,9 @@ export default function RegisterPage() {
       try {
         await unpinFileFromIPFS(cid);
       } catch {
-        // Silently handle cleanup errors
       }
     }
-    setUploadedCids([]); // Clear the tracked CIDs
+    setUploadedCids([]); 
   };
 
   // --- Main submission handler ---
@@ -94,14 +92,14 @@ export default function RegisterPage() {
     const uploadedCidsForCleanup: string[] = [];
 
     try {
-      // Step 1: Upload the PDF document
+      // Upload the PDF document
       toast.loading('Uploading document...', { id: 'upload-pdf' });
       const documentCid = await uploadFileToIPFS(selectedFile);
       uploadedCidsForCleanup.push(documentCid);
       setUploadedCids(prev => [...prev, documentCid]);
       toast.success('Document uploaded!', { id: 'upload-pdf' });
       
-      // Step 2: Create and upload the metadata JSON file
+      // Create and upload the metadata JSON file
       const metadata = {
         institutionName: formData.institutionName,
         contactEmail: formData.contactEmail,
@@ -116,12 +114,12 @@ export default function RegisterPage() {
       setUploadedCids(prev => [...prev, metadataCid]);
       toast.success('Registration data uploaded!', { id: 'upload-meta' });
       
-      // Step 3: Call the smart contract with the metadata CID
+      // Call the smart contract with the metadata CID
       toast.loading('Please confirm the transaction in your wallet...', { id: 'tx' });
       writeContract({
-        address: CREDENTIAL_REGISTRY_ADDRESS as `0x${string}`,
+        address: CREDENTIAL_REGISTRY_ADDRESS,
         abi: CredentialRegistryABI,
-        functionName: 'registerInstitution',
+        functionName: 'submitInstitutionForVerification',
         args: [metadataCid],
       });
 
@@ -146,7 +144,7 @@ export default function RegisterPage() {
       form.reset();
       setSelectedFile(null);
       setFileError('');
-      setUploadedCids([]); // Clear tracked CIDs on success
+      setUploadedCids([]); 
       router.replace('/');
       setIsSubmitting(false);
     }
@@ -161,8 +159,8 @@ export default function RegisterPage() {
         id: 'tx',
       });
       
-      // Clean up uploaded files when transaction fails or is cancelled
-      if (uploadedCids.length > 0) {
+
+      if (isUserRejection && uploadedCids.length > 0) {
         toast.loading('Cleaning up uploaded files...', { id: 'cleanup' });
         cleanupUploadedFiles(uploadedCids).then(() => {
           toast.success('Files cleaned up successfully', { id: 'cleanup' });
@@ -170,7 +168,7 @@ export default function RegisterPage() {
       }
       
       setIsSubmitting(false);
-      reset(); // Reset wagmi's writeContract state
+      reset();
     }
   }, [error, reset, uploadedCids]);
 

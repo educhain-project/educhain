@@ -7,7 +7,7 @@ export async function GET() {
   // If you're going to use auth you'll want to verify here
   try {
     const url = await pinata.upload.public.createSignedURL({
-      expires: 30, // The only required param
+      expires: 30, 
     })
     return NextResponse.json({ url: url }, { status: 200 }) // Returns the signed upload URL
   } catch {
