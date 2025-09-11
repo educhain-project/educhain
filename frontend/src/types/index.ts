@@ -1,4 +1,4 @@
-// Essential types for the Educhain application
+import type { Address } from 'viem'
 
 export type UserRole =
   | 'admin'
@@ -8,10 +8,8 @@ export type UserRole =
   | 'guest'
   | 'pending'
 
-export type WalletAddress = `0x${string}`
-
 export interface User {
-  address: WalletAddress
+  address: Address
   role: UserRole
   isConnected: boolean
 }
@@ -27,7 +25,7 @@ export interface Institution {
   name: string
   email: string
   website: string
-  walletAddress: WalletAddress
+  walletAddress: Address
   status: InstitutionStatus
   submittedDate: Date
   approvedDate?: Date
@@ -39,7 +37,7 @@ export interface Employer {
   name: string
   email: string
   website: string
-  walletAddress: WalletAddress
+  walletAddress: Address
   description?: string
   approvedDate?: Date
 }
@@ -49,7 +47,7 @@ export type CredentialStatus = 'issued' | 'revoked' | 'expired'
 export interface Credential {
   id: string
   studentName: string
-  studentAddress: WalletAddress
+  studentAddress: Address
   credentialName: string
   credentialDetails: string
   credentialType: string
@@ -66,7 +64,7 @@ export interface Credential {
 }
 export interface StudentApplication {
   id: string
-  studentAddress: WalletAddress
+  studentAddress: Address
   employerId: string
   employerName: string
   dateSent: Date
@@ -94,7 +92,7 @@ export interface InstitutionRegistrationData {
   contactEmail: string
   website: string
   document?: File
-  walletAddress: WalletAddress
+  walletAddress: Address
 }
 
 export type RegistrationRole = 'institution' | 'employer'
