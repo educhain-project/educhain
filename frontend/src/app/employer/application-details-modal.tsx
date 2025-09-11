@@ -203,7 +203,9 @@ export default function EmployerApplicationDetailsModal({
         </DialogHeader>
 
         {!application ? (
-          <div className="text-sm text-muted-foreground">No application selected.</div>
+          <div className="text-sm text-muted-foreground">
+            No application selected.
+          </div>
         ) : (
           <div className="space-y-6">
             {/* Application Info */}
@@ -227,14 +229,22 @@ export default function EmployerApplicationDetailsModal({
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground">Status</p>
                 <Badge variant={statusBadgeVariant}>
-                  {application.status.charAt(0).toUpperCase() + application.status.slice(1)}
+                  {application.status.charAt(0).toUpperCase() +
+                    application.status.slice(1)}
                 </Badge>
               </div>
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground">Resume</p>
-                <p className="font-medium break-all">{application.resumeFileName}</p>
+                <p className="font-medium break-all">
+                  {application.resumeFileName}
+                </p>
                 <div className="flex gap-1 pt-1">
-                  <Button variant="outline" size="sm" onClick={handleViewResume} title="View resume">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleViewResume}
+                    title="View resume"
+                  >
                     <EyeIcon className="h-4 w-4 mr-2" />
                     View
                   </Button>
@@ -261,15 +271,23 @@ export default function EmployerApplicationDetailsModal({
               </div>
 
               {attachedCredentials.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No credentials attached.</p>
+                <p className="text-sm text-muted-foreground">
+                  No credentials attached.
+                </p>
               ) : (
                 <div className="max-h-64 overflow-y-auto rounded-md border divide-y">
                   {attachedCredentials.map((cred) => (
-                    <div key={cred.id} className="p-3 flex items-start justify-between gap-3">
+                    <div
+                      key={cred.id}
+                      className="p-3 flex items-start justify-between gap-3"
+                    >
                       <div className="space-y-0.5">
-                        <p className="text-sm font-medium">{cred.credentialName}</p>
+                        <p className="text-sm font-medium">
+                          {cred.credentialName}
+                        </p>
                         <p className="text-xs text-muted-foreground">
-                          {cred.institutionName} • Issued {formatDate(cred.issueDate)}
+                          {cred.institutionName} • Issued{' '}
+                          {formatDate(cred.issueDate)}
                         </p>
                       </div>
                       <div className="flex gap-1 shrink-0">

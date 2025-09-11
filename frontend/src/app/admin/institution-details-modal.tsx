@@ -8,12 +8,20 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { CopyIcon, ExternalLinkIcon } from 'lucide-react'
-import type { InstitutionRegistrationRequest, Institution, Employer } from '@/types'
+import type {
+  InstitutionRegistrationRequest,
+  Institution,
+  Employer,
+} from '@/types'
 
 interface InstitutionDetailsModalProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
-  selectedInstitution: InstitutionRegistrationRequest | Institution | Employer | null
+  selectedInstitution:
+    | InstitutionRegistrationRequest
+    | Institution
+    | Employer
+    | null
   formatDate: (date: Date) => string
   onCopyToClipboard: (text: string) => void
 }
@@ -58,7 +66,7 @@ export function InstitutionDetailsModal({
                     : selectedInstitution.email}
                 </p>
               </div>
-              
+
               <div className="space-y-2">
                 <label className="text-sm font-medium text-muted-foreground">
                   Website
@@ -75,7 +83,7 @@ export function InstitutionDetailsModal({
                   </a>
                 </div>
               </div>
-              
+
               {'status' in selectedInstitution && (
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-muted-foreground">

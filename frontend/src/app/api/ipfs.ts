@@ -6,23 +6,23 @@ import { pinata } from '@/lib/pinata'
 export async function uploadFileToIPFS(file: File): Promise<string> {
   try {
     // Get signed upload URL
-    const urlRequest = await fetch('/api/url');
+    const urlRequest = await fetch('/api/url')
     if (!urlRequest.ok) {
-      throw new Error(`Failed to get upload URL: ${urlRequest.statusText}`);
+      throw new Error(`Failed to get upload URL: ${urlRequest.statusText}`)
     }
-    const urlResponse = await urlRequest.json();
-    
+    const urlResponse = await urlRequest.json()
+
     // Upload file using Pinata SDK with signed URL
-    const upload = await pinata.upload.public.file(file).url(urlResponse.url);
-    
+    const upload = await pinata.upload.public.file(file).url(urlResponse.url)
+
     // Extract CID from upload response
-    const cid = upload?.cid;
+    const cid = upload?.cid
     if (!cid) {
-      throw new Error('Failed to get CID from upload response');
+      throw new Error('Failed to get CID from upload response')
     }
-    return cid;
+    return cid
   } catch (error) {
-    throw error;
+    throw error
   }
 }
 
@@ -30,17 +30,17 @@ export async function uploadJSONToIPFS(data: unknown): Promise<string> {
   try {
     const jsonBlob = new Blob([JSON.stringify(data, null, 2)], {
       type: 'application/json',
-    });
-    
+    })
+
     const file = new File([jsonBlob], 'data.json', {
       type: 'application/json',
-    });
+    })
 
-    const cid = await uploadFileToIPFS(file);
-    
-    return cid;
+    const cid = await uploadFileToIPFS(file)
+
+    return cid
   } catch (error) {
-    throw error;
+    throw error
   }
 }
 
@@ -53,14 +53,14 @@ export async function unpinFileFromIPFS(cid: string): Promise<boolean> {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ cid }),
-    });
-  
+    })
+
     if (response.ok) {
-      return true;
+      return true
     } else {
-      return false;
+      return false
     }
-  } catch{
-    return false;
+  } catch {
+    return false
   }
 }

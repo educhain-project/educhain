@@ -19,7 +19,7 @@ export const mockUsers: User[] = [
     role: 'admin',
     isConnected: false,
   },
-    {
+  {
     address: '0xC04381fE668CD1a70e57Dd2E3EB09a10FC4251e8',
     role: 'admin',
     isConnected: false,
@@ -499,7 +499,10 @@ export const mockStudentApplications: StudentApplication[] = [
 ]
 
 // Helpers for instant employer onboarding (mock-only mutations)
-export function setUserRoleForAddress(address: User['address'], role: User['role']) {
+export function setUserRoleForAddress(
+  address: User['address'],
+  role: User['role']
+) {
   const idx = mockUsers.findIndex(
     (u) => u.address.toLowerCase() === address.toLowerCase()
   )

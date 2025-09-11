@@ -15,7 +15,13 @@ const routePermissions: Record<string, string[]> = {
 }
 
 const publicRoutes = ['/verify', '/register']
-const roleSpecificUsers = ['admin', 'institution', 'student', 'employer', 'pending']
+const roleSpecificUsers = [
+  'admin',
+  'institution',
+  'student',
+  'employer',
+  'pending',
+]
 
 interface RouteGuardProps {
   children: React.ReactNode
@@ -76,8 +82,8 @@ export function RouteGuard({ children }: RouteGuardProps) {
         pathname !== '/verify' &&
         pathname !== '/register'
       ) {
-        const isRoleSpecificRoute = Object.keys(routePermissions).some((route) =>
-          pathname.startsWith(route)
+        const isRoleSpecificRoute = Object.keys(routePermissions).some(
+          (route) => pathname.startsWith(route)
         )
         if (isRoleSpecificRoute) {
           if (lastRedirect !== '/') {
@@ -102,7 +108,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
     router,
     requiredRoles,
     dashboardRoute,
-    lastRedirect
+    lastRedirect,
   ])
 
   if (isChecking) {

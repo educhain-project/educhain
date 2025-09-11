@@ -40,7 +40,9 @@ export default function EmployerApplicationsSection({
   onUpdateApplications,
 }: Props) {
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedApp, setSelectedApp] = useState<StudentApplication | null>(null)
+  const [selectedApp, setSelectedApp] = useState<StudentApplication | null>(
+    null
+  )
 
   // Local mutable copy so we can update statuses in-memory
   const [appList, setAppList] = useState<StudentApplication[]>(applications)
@@ -97,7 +99,8 @@ export default function EmployerApplicationsSection({
   }
 
   const isAllPendingSelected = useMemo(
-    () => pendingApps.length > 0 && pendingApps.every((a) => selectedIds.has(a.id)),
+    () =>
+      pendingApps.length > 0 && pendingApps.every((a) => selectedIds.has(a.id)),
     [pendingApps, selectedIds]
   )
 
@@ -123,7 +126,10 @@ export default function EmployerApplicationsSection({
     if (!app) return
 
     // Mock simulation: deterministically decide verified/refuted based on id hash
-    const score = Array.from(app.id).reduce((sum, ch) => sum + ch.charCodeAt(0), 0)
+    const score = Array.from(app.id).reduce(
+      (sum, ch) => sum + ch.charCodeAt(0),
+      0
+    )
     const newStatus: StudentApplication['status'] =
       score % 3 === 0 ? 'refuted' : 'verified'
 
@@ -162,7 +168,10 @@ export default function EmployerApplicationsSection({
     const statusById = new Map<string, StudentApplication['status']>()
     for (const app of selectedPending) {
       // Mock simulation: deterministically decide verified/refuted based on id hash
-      const score = Array.from(app.id).reduce((sum, ch) => sum + ch.charCodeAt(0), 0)
+      const score = Array.from(app.id).reduce(
+        (sum, ch) => sum + ch.charCodeAt(0),
+        0
+      )
       const newStatus: StudentApplication['status'] =
         score % 3 === 0 ? 'refuted' : 'verified'
       statusById.set(app.id, newStatus)
@@ -189,7 +198,9 @@ export default function EmployerApplicationsSection({
       return next
     })
 
-    toast.success(`Verification complete — Verified ${verifiedCount}, Refuted ${refutedCount}`)
+    toast.success(
+      `Verification complete — Verified ${verifiedCount}, Refuted ${refutedCount}`
+    )
   }
 
   const getApplicantName = (app: StudentApplication) => {
@@ -329,7 +340,9 @@ export default function EmployerApplicationsSection({
             <TabsContent value="pending">
               <div className="flex items-center justify-between mb-2">
                 <div className="text-sm text-muted-foreground">
-                  {selectedPendingCount > 0 ? `${selectedPendingCount} selected` : ' '}
+                  {selectedPendingCount > 0
+                    ? `${selectedPendingCount} selected`
+                    : ' '}
                 </div>
                 <div className="flex gap-2">
                   <Button

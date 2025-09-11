@@ -2,11 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useUserRole } from '@/hooks/use-user-role'
-import {
-  mockEmployers,
-  mockStudentApplications,
-  mockCredentials,
-} from '@/mock'
+import { mockEmployers, mockStudentApplications, mockCredentials } from '@/mock'
 import EmployerDashboardOverview from './dashboard-overview'
 import EmployerApplicationsSection from './applications-section'
 
@@ -28,7 +24,8 @@ export default function EmployerPage() {
     return mockStudentApplications
       .filter((app) => app.employerId === employerId)
       .sort(
-        (a, b) => new Date(b.dateSent).getTime() - new Date(a.dateSent).getTime()
+        (a, b) =>
+          new Date(b.dateSent).getTime() - new Date(a.dateSent).getTime()
       )
   }, [employerId])
 
@@ -42,13 +39,12 @@ export default function EmployerPage() {
   const processedCount = totalApplications - pendingCount
 
   const credentialsById = useMemo(() => {
-    return mockCredentials.reduce<Record<string, (typeof mockCredentials)[number]>>(
-      (acc, cred) => {
-        acc[cred.id] = cred
-        return acc
-      },
-      {}
-    )
+    return mockCredentials.reduce<
+      Record<string, (typeof mockCredentials)[number]>
+    >((acc, cred) => {
+      acc[cred.id] = cred
+      return acc
+    }, {})
   }, [])
 
   return (
@@ -73,7 +69,9 @@ export default function EmployerPage() {
       <EmployerApplicationsSection
         applications={applications}
         credentialsById={credentialsById}
-        onUpdateApplications={(updater) => setApplications((prev) => updater(prev))}
+        onUpdateApplications={(updater) =>
+          setApplications((prev) => updater(prev))
+        }
       />
     </div>
   )

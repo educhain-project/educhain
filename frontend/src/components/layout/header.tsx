@@ -13,7 +13,13 @@ export function Header() {
 
   // Check if we're on a role-specific page
   const isOnRoleSpecificPage = () => {
-    const roleSpecificRoutes = ['/admin', '/institution', '/student', '/employer', '/pending']
+    const roleSpecificRoutes = [
+      '/admin',
+      '/institution',
+      '/student',
+      '/employer',
+      '/pending',
+    ]
     return roleSpecificRoutes.some((route) => pathname.startsWith(route))
   }
 
@@ -51,9 +57,7 @@ export function Header() {
       case 'employer':
         return [{ name: 'Dashboard', href: '/employer' }]
       case 'pending':
-        return [
-          { name: 'Application Status', href: '/pending' },
-        ]
+        return [{ name: 'Application Status', href: '/pending' }]
       default: // guest - only guests can access public routes
         return [
           { name: 'Home', href: '/' },

@@ -32,16 +32,15 @@ export default function UploadPage() {
       const urlRequest = await fetch('/api/url') // Fetches the temporary upload URL
       const urlResponse = await urlRequest.json()
       const upload = await pinata.upload.public.file(file).url(urlResponse.url)
-      
+
       // Extract CID from upload response
-      const uploadedCid = upload?.cid;
+      const uploadedCid = upload?.cid
       if (uploadedCid) {
-        setCid(uploadedCid); // Auto-populate the CID field
-        alert(`File uploaded successfully! CID: ${uploadedCid}`);
+        setCid(uploadedCid) // Auto-populate the CID field
+        alert(`File uploaded successfully! CID: ${uploadedCid}`)
       } else {
-        alert('File uploaded but CID not found in response');
+        alert('File uploaded but CID not found in response')
       }
-      
     } catch {
       alert('Trouble uploading file')
     } finally {

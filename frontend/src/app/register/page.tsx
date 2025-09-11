@@ -1,4 +1,5 @@
 'use client'
+
 import { useState, useRef, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -18,10 +19,10 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { setUserRoleForAddress } from '@/mock'
-import { CredentialRegistryABI } from '@/abis/CredentialRegistry';
+import { CredentialRegistryABI } from '@/abis/CredentialRegistry'
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi'
 import { uploadFileToIPFS, unpinFileFromIPFS } from '@/app/api/ipfs'
-import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constant/addressConstant'
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
 const ACCEPTED_FILE_TYPES = ['application/pdf']
@@ -62,115 +63,116 @@ export default function RegisterPage() {
     },
   })
 
-  const {
-    writeContract,
-    data: hash,
-    error,
-    reset,
-  } = useWriteContract()
+  const { writeContract, data: hash, error, reset } = useWriteContract()
 
   const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
 
-  // Function to clean up uploaded files
   const cleanupUploadedFiles = async (cids: string[]) => {
     for (const cid of cids) {
       try {
-        await unpinFileFromIPFS(cid);
-      } catch {
-      }
+        await unpinFileFromIPFS(cid)
+      } catch {}
     }
-    setUploadedCids([]); 
-  };
+    setUploadedCids([])
+  }
 
-  // --- Main submission handler ---
   const onSubmit = async (formData: RegistrationFormData) => {
     if (!isFormValid() || !selectedFile) {
-      toast.error('Please fill out all fields and select a file.');
-      return;
+      toast.error('Please fill out all fields and select a file.')
+      return
     }
-    setIsSubmitting(true);
-    const uploadedCidsForCleanup: string[] = [];
+    setIsSubmitting(true)
+    const uploadedCidsForCleanup: string[] = []
 
     try {
       // Upload the PDF document
-      toast.loading('Uploading document...', { id: 'upload-pdf' });
-      const documentCid = await uploadFileToIPFS(selectedFile);
-      uploadedCidsForCleanup.push(documentCid);
-      setUploadedCids(prev => [...prev, documentCid]);
-      toast.success('Document uploaded!', { id: 'upload-pdf' });
-      
-      // Create and upload the metadata JSON file
+      toast.loading('Uploading document...', { id: 'upload-pdf' })
+      const documentCid = await uploadFileToIPFS(selectedFile)
+      uploadedCidsForCleanup.push(documentCid)
+      setUploadedCids((prev) => [...prev, documentCid])
+      toast.success('Document uploaded!', { id: 'upload-pdf' })
+
       const metadata = {
         institutionName: formData.institutionName,
         contactEmail: formData.contactEmail,
         website: formData.website,
         documentCid: documentCid,
-      };
-      
-      toast.loading('Uploading registration data...', { id: 'upload-meta' });
-      const metadataFile = new File([JSON.stringify(metadata)], 'metadata.json', { type: 'application/json' });
-      const metadataCid = await uploadFileToIPFS(metadataFile);
-      uploadedCidsForCleanup.push(metadataCid);
-      setUploadedCids(prev => [...prev, metadataCid]);
-      toast.success('Registration data uploaded!', { id: 'upload-meta' });
-      
-      // Call the smart contract with the metadata CID
-      toast.loading('Please confirm the transaction in your wallet...', { id: 'tx' });
+      }
+
+      toast.loading('Uploading registration data...', { id: 'upload-meta' })
+      const metadataFile = new File(
+        [JSON.stringify(metadata)],
+        'metadata.json',
+        { type: 'application/json' }
+      )
+      const metadataCid = await uploadFileToIPFS(metadataFile)
+      uploadedCidsForCleanup.push(metadataCid)
+      setUploadedCids((prev) => [...prev, metadataCid])
+      toast.success('Registration data uploaded!', { id: 'upload-meta' })
+
+      toast.loading('Please confirm the transaction in your wallet...', {
+        id: 'tx',
+      })
       writeContract({
         address: CREDENTIAL_REGISTRY_ADDRESS,
         abi: CredentialRegistryABI,
         functionName: 'submitInstitutionForVerification',
         args: [metadataCid],
-      });
-
+      })
     } catch (err) {
-      // Clean up uploaded files if upload fails
-      await cleanupUploadedFiles(uploadedCidsForCleanup);
+      await cleanupUploadedFiles(uploadedCidsForCleanup)
       toast.error('Registration failed during upload', {
-        description: err instanceof Error ? err.message : 'An unknown error occurred.',
-      });
-      setIsSubmitting(false);
+        description:
+          err instanceof Error ? err.message : 'An unknown error occurred.',
+      })
+      setIsSubmitting(false)
     }
   }
 
-  // --- Handle transaction success ---
+  // Handle transaction success
   useEffect(() => {
     if (isConfirmed) {
       toast.success('Transaction Confirmed!', {
         description: 'Your application is now pending admin review.',
         id: 'tx',
-      });
-      setUserRoleForAddress(address!, 'guest');
-      form.reset();
-      setSelectedFile(null);
-      setFileError('');
-      setUploadedCids([]); 
-      router.replace('/');
-      setIsSubmitting(false);
+      })
+      setUserRoleForAddress(address!, 'guest')
+      form.reset()
+      setSelectedFile(null)
+      setFileError('')
+      setUploadedCids([])
+      router.replace('/')
+      setIsSubmitting(false)
     }
-  }, [isConfirmed, address, form, router]);
+  }, [isConfirmed, address, form, router])
 
-  // --- Handle transaction error (including user rejection) ---
+  // Handle transaction error (including user rejection)
   useEffect(() => {
-    if (error) {      
-      const isUserRejection = error.message.toLowerCase().includes('user rejected');
-      toast.error(isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed', {
-        description: isUserRejection ? 'You cancelled the transaction in your wallet.' : error.message,
-        id: 'tx',
-      });
-      
+    if (error) {
+      const isUserRejection = error.message
+        .toLowerCase()
+        .includes('user rejected')
+      toast.error(
+        isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed',
+        {
+          description: isUserRejection
+            ? 'You cancelled the transaction in your wallet.'
+            : error.message,
+          id: 'tx',
+        }
+      )
 
       if (isUserRejection && uploadedCids.length > 0) {
-        toast.loading('Cleaning up uploaded files...', { id: 'cleanup' });
+        toast.loading('Cleaning up uploaded files...', { id: 'cleanup' })
         cleanupUploadedFiles(uploadedCids).then(() => {
-          toast.success('Files cleaned up successfully', { id: 'cleanup' });
+          toast.success('Files cleaned up successfully', { id: 'cleanup' })
         })
       }
-      
-      setIsSubmitting(false);
-      reset();
+
+      setIsSubmitting(false)
+      reset()
     }
-  }, [error, reset, uploadedCids]);
+  }, [error, reset, uploadedCids])
 
   const validateFile = (file: File): string | null => {
     if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
@@ -237,13 +239,10 @@ export default function RegisterPage() {
     return formValid && hasFile && !hasFileError && isConnected
   }
 
-
   return (
     <div className="container mx-auto py-8">
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">
-          Register as Institution
-        </h1>
+        <h1 className="text-3xl font-bold mb-2">Register as Institution</h1>
         <p className="text-gray-600 mb-8">
           Join Educhain to issue verified academic credentials on the
           blockchain.
@@ -311,14 +310,15 @@ export default function RegisterPage() {
               <div className="space-y-2">
                 <Label>Official Document</Label>
                 <div
-                  className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${fileError
+                  className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+                    fileError
                       ? 'border-red-300 bg-red-50'
                       : isDragOver
                         ? 'border-blue-400 bg-blue-50'
                         : selectedFile
                           ? 'border-green-300 bg-green-50'
                           : 'border-gray-300'
-                    }`}
+                  }`}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}

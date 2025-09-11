@@ -13,7 +13,7 @@ export const config = createConfig(
           'https://sepolia.base.org'
       ),
     },
-    walletConnectProjectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID || 'dummy-project-id',
+    walletConnectProjectId: process.env.NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID!,
     appName: 'EduChain',
   })
 )

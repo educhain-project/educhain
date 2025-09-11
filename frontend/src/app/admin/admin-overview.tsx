@@ -15,7 +15,9 @@ export function AdminOverview({
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Pending Institutions</CardTitle>
+          <CardTitle className="text-sm font-medium">
+            Pending Institutions
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{totalPendingInstitutions}</div>
@@ -25,10 +27,11 @@ export function AdminOverview({
         </CardContent>
       </Card>
 
-
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Approved Institutions</CardTitle>
+          <CardTitle className="text-sm font-medium">
+            Approved Institutions
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{totalApprovedInstitutions}</div>
@@ -40,7 +43,9 @@ export function AdminOverview({
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Approved Employers</CardTitle>
+          <CardTitle className="text-sm font-medium">
+            Approved Employers
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{totalApprovedEmployers}</div>
