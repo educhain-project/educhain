@@ -1,5 +1,6 @@
 'use client'
-import { useState, useRef } from 'react'
+
+import { useState, useRef, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -17,21 +18,16 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import type { RegistrationData, Employer } from '@/types'
-import { addOrUpdateEmployer, setUserRoleForAddress } from '@/mock'
+import { setUserRoleForAddress } from '@/mock'
+import { CredentialRegistryABI } from '@/constants/abi'
+import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi'
+import { uploadFileToIPFS, unpinFileFromIPFS } from '@/app/api/ipfs'
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
 const ACCEPTED_FILE_TYPES = ['application/pdf']
 
 const registrationSchema = z.object({
-  role: z.enum(['institution', 'employer']),
   institutionName: z
     .string()
     .min(2, 'Institution name must be at least 2 characters')
@@ -54,18 +50,129 @@ export default function RegisterPage() {
   const [fileError, setFileError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDragOver, setIsDragOver] = useState(false)
+  const [uploadedCids, setUploadedCids] = useState<string[]>([]) // Track uploaded CIDs for cleanup
   const fileInputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
 
   const form = useForm<RegistrationFormData>({
     resolver: zodResolver(registrationSchema),
     defaultValues: {
-      role: 'institution',
       institutionName: '',
       contactEmail: '',
       website: '',
     },
   })
+
+  const { writeContract, data: hash, error, reset } = useWriteContract()
+
+  const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
+
+  const cleanupUploadedFiles = async (cids: string[]) => {
+    for (const cid of cids) {
+      try {
+        await unpinFileFromIPFS(cid)
+      } catch {}
+    }
+    setUploadedCids([])
+  }
+
+  const onSubmit = async (formData: RegistrationFormData) => {
+    if (!isFormValid() || !selectedFile) {
+      toast.error('Please fill out all fields and select a file.')
+      return
+    }
+    setIsSubmitting(true)
+    const uploadedCidsForCleanup: string[] = []
+
+    try {
+      // Upload the PDF document
+      toast.loading('Uploading document...', { id: 'upload-pdf' })
+      const documentCid = await uploadFileToIPFS(selectedFile)
+      uploadedCidsForCleanup.push(documentCid)
+      setUploadedCids((prev) => [...prev, documentCid])
+      toast.success('Document uploaded!', { id: 'upload-pdf' })
+
+      const metadata = {
+        institutionName: formData.institutionName,
+        contactEmail: formData.contactEmail,
+        website: formData.website,
+        documentCid: documentCid,
+      }
+
+      toast.loading('Uploading registration data...', { id: 'upload-meta' })
+      const metadataFile = new File(
+        [JSON.stringify(metadata)],
+        'metadata.json',
+        { type: 'application/json' }
+      )
+      const metadataCid = await uploadFileToIPFS(metadataFile)
+      uploadedCidsForCleanup.push(metadataCid)
+      setUploadedCids((prev) => [...prev, metadataCid])
+      toast.success('Registration data uploaded!', { id: 'upload-meta' })
+
+      toast.loading('Please confirm the transaction in your wallet...', {
+        id: 'tx',
+      })
+      writeContract({
+        address: CREDENTIAL_REGISTRY_ADDRESS,
+        abi: CredentialRegistryABI,
+        functionName: 'submitInstitutionForVerification',
+        args: [metadataCid],
+      })
+    } catch (err) {
+      await cleanupUploadedFiles(uploadedCidsForCleanup)
+      toast.error('Registration failed during upload', {
+        description:
+          err instanceof Error ? err.message : 'An unknown error occurred.',
+      })
+      setIsSubmitting(false)
+    }
+  }
+
+  // Handle transaction success
+  useEffect(() => {
+    if (isConfirmed) {
+      toast.success('Transaction Confirmed!', {
+        description: 'Your application is now pending admin review.',
+        id: 'tx',
+      })
+      setUserRoleForAddress(address!, 'guest')
+      form.reset()
+      setSelectedFile(null)
+      setFileError('')
+      setUploadedCids([])
+      router.replace('/')
+      setIsSubmitting(false)
+    }
+  }, [isConfirmed, address, form, router])
+
+  // Handle transaction error (including user rejection)
+  useEffect(() => {
+    if (error) {
+      const isUserRejection = error.message
+        .toLowerCase()
+        .includes('user rejected')
+      toast.error(
+        isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed',
+        {
+          description: isUserRejection
+            ? 'You cancelled the transaction in your wallet.'
+            : error.message,
+          id: 'tx',
+        }
+      )
+
+      if (isUserRejection && uploadedCids.length > 0) {
+        toast.loading('Cleaning up uploaded files...', { id: 'cleanup' })
+        cleanupUploadedFiles(uploadedCids).then(() => {
+          toast.success('Files cleaned up successfully', { id: 'cleanup' })
+        })
+      }
+
+      setIsSubmitting(false)
+      reset()
+    }
+  }, [error, reset, uploadedCids])
 
   const validateFile = (file: File): string | null => {
     if (!ACCEPTED_FILE_TYPES.includes(file.type)) {
@@ -132,101 +239,10 @@ export default function RegisterPage() {
     return formValid && hasFile && !hasFileError && isConnected
   }
 
-  const onSubmit = async (data: RegistrationFormData) => {
-    if (!isFormValid()) return
-
-    if (!selectedFile) {
-      setFileError('Please upload a PDF document')
-      return
-    }
-
-    setIsSubmitting(true)
-
-    try {
-      // Simulate registration submission (prepare for smart contract integration)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const registrationData: RegistrationData = {
-        institutionName: data.institutionName,
-        contactEmail: data.contactEmail,
-        website: data.website,
-        document: selectedFile,
-        walletAddress: address!,
-        role: data.role,
-      }
-
-      // Mock submission delay
-      await new Promise((resolve) => setTimeout(resolve, 2000))
-
-      // Instant onboarding for employers
-      if (data.role === 'employer') {
-        const newEmployer: Employer = {
-          id: `emp-\${Date.now()}`,
-          name: data.institutionName,
-          email: data.contactEmail,
-          website: data.website,
-          walletAddress: address!,
-          approvedDate: new Date(),
-        }
-        addOrUpdateEmployer(newEmployer)
-        setUserRoleForAddress(address!, 'employer')
-        try {
-          if (typeof window !== 'undefined') {
-            sessionStorage.setItem(
-              `roleOverride:${address!.toLowerCase()}`,
-              'employer'
-            )
-          }
-        } catch {
-          // ignore storage access issues
-        }
-
-        toast.success('Registration successful!', {
-          description:
-            'Your employer account is active. Redirecting to your dashboard...',
-          duration: 3000,
-        })
-
-        // Reset form
-        form.reset()
-        setSelectedFile(null)
-        setFileError('')
-        if (fileInputRef.current) {
-          fileInputRef.current.value = ''
-        }
-
-        // Redirect to employer dashboard
-        router.replace('/employer')
-        return
-      }
-
-      // Institution flow - stay pending review
-      toast.success('Registration submitted successfully!', {
-        description: 'Your application will be reviewed by administrators',
-        duration: 5000,
-      })
-
-      // Reset form
-      form.reset()
-      setSelectedFile(null)
-      setFileError('')
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
-      }
-    } catch {
-      toast.error('Failed to submit registration', {
-        description: 'Please try again later',
-      })
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
   return (
     <div className="container mx-auto py-8">
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">
-          {`Register as ${form.watch('role') === 'employer' ? 'Employer' : 'Institution'}`}
-        </h1>
+        <h1 className="text-3xl font-bold mb-2">Register as Institution</h1>
         <p className="text-gray-600 mb-8">
           Join Educhain to issue verified academic credentials on the
           blockchain.
@@ -235,30 +251,6 @@ export default function RegisterPage() {
         <div className="bg-white p-6 rounded-lg shadow-sm border">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Registering as</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select role" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="institution">Institution</SelectItem>
-                        <SelectItem value="employer">Employer</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <FormField
                 control={form.control}
                 name="institutionName"
@@ -438,14 +430,13 @@ export default function RegisterPage() {
                   </div>
                 </div>
               )}
-
               <div className="flex gap-4">
                 <Button
                   type="submit"
                   className="flex-1"
                   disabled={!isFormValid() || isSubmitting}
                 >
-                  {isSubmitting ? 'Submitting...' : 'Submit Registration'}
+                  {isSubmitting ? 'Processing...' : 'Submit Registration'}
                 </Button>
               </div>
             </form>

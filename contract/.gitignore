@@ -18,3 +18,8 @@
 
 # Hardhat coverage reports
 /coverage
+
+# deployment smart contract 
+/ignition/deployments
+
+.env

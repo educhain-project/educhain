@@ -30,7 +30,14 @@ export function RoleRedirect({ children }: RoleRedirectProps) {
       return
     }
     setIsChecking(false)
-  }, [isConnected, isConnecting, isReconnecting, userRole, dashboardRoute, router])
+  }, [
+    isConnected,
+    isConnecting,
+    isReconnecting,
+    userRole,
+    dashboardRoute,
+    router,
+  ])
 
   if (isChecking) {
     return (

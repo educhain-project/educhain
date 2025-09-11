@@ -18,14 +18,14 @@ describe("Credential Verification Tests", function () {
   // Helper to extract the appId (bytes32) from ApplicationStatusUpdate event log data
   // Event signature: ApplicationStatusUpdate(address indexed applicant, address indexed institution, bytes32 appId, ApplicationStatus status)
   // Only the first two params are indexed; appId and status are in `data`.
-  const getAppIdFromLog = (log: { data: `0x${string}` }): string => {
+  const getAppIdFromLog = (log: { data: Address }): string => {
     const data = log.data as string;
     // First 32 bytes (64 hex chars after 0x) correspond to appId
     return "0x" + data.slice(2, 66);
   };
 
   // Helper to extract the status (uint as enum) from event log data (second 32 bytes)
-  const getStatusFromLog = (log: { data: `0x${string}` }): number => {
+  const getStatusFromLog = (log: { data: Address }): number => {
     const data = log.data as string;
     const statusHex = "0x" + data.slice(66, 130);
     return Number(BigInt(statusHex));

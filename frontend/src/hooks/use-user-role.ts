@@ -1,59 +1,51 @@
 'use client'
 
 import { useMemo } from 'react'
-import { useAccount } from 'wagmi'
-import { mockUsers } from '@/mock'
+import { useAccount, useReadContract } from 'wagmi'
 import type { UserRole } from '@/types'
+import { CredentialRegistryABI } from '@/constants/abi'
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
+
+// Enum mapping from the smart contract
+const roleMap: { [key: number]: UserRole } = {
+  0: 'guest',
+  1: 'institution',
+  2: 'admin',
+  3: 'pending',
+  4: 'employer',
+}
 
 export function useUserRole() {
   const { address, isConnected } = useAccount()
 
+  const { data: contractRole, isLoading: isLoadingRole } = useReadContract({
+    address: CREDENTIAL_REGISTRY_ADDRESS,
+    abi: CredentialRegistryABI,
+    functionName: 'getRole',
+    args: address ? [address] : undefined,
+    query: {
+      enabled: isConnected && !!address,
+    },
+  })
+
   const userRole: UserRole = useMemo(() => {
-    if (!isConnected || !address) return 'guest'
-
-    // Check session override first to support instant role updates (e.g., employer onboarding)
-    let override: UserRole | null = null
-    try {
-      if (typeof window !== 'undefined') {
-        const key = `roleOverride:${address.toLowerCase()}`
-        const val = sessionStorage.getItem(key)
-        if (
-          val === 'admin' ||
-          val === 'institution' ||
-          val === 'employer' ||
-          val === 'student'
-        ) {
-          override = val as UserRole
-        }
-      }
-    } catch {
-      // ignore storage access issues in non-browser environments
+    if (
+      !isConnected ||
+      !address ||
+      isLoadingRole ||
+      typeof contractRole !== 'number'
+    ) {
+      return 'guest'
     }
-    if (override) return override
-
-    // Find user role from mock data
-    const user = mockUsers.find(
-      (u) => u.address.toLowerCase() === address.toLowerCase()
-    )
-
-    return user?.role || 'guest'
-  }, [address, isConnected])
+    return roleMap[contractRole] || 'guest'
+  }, [address, isConnected, contractRole, isLoadingRole])
 
   const isAdmin = userRole === 'admin'
   const isInstitution = userRole === 'institution'
   const isStudent = userRole === 'student'
   const isEmployer = userRole === 'employer'
   const isGuest = userRole === 'guest'
-
-  const canAccessRoute = (requiredRole?: UserRole | UserRole[]) => {
-    if (!requiredRole) return true
-
-    if (Array.isArray(requiredRole)) {
-      return requiredRole.includes(userRole)
-    }
-
-    return userRole === requiredRole
-  }
+  const isPending = userRole === 'pending'
 
   const dashboardRoute = useMemo(() => {
     switch (userRole) {
@@ -65,6 +57,8 @@ export function useUserRole() {
         return '/student'
       case 'employer':
         return '/employer'
+      case 'pending':
+        return '/pending'
       default:
         return '/verify'
     }
@@ -77,9 +71,10 @@ export function useUserRole() {
     isStudent,
     isEmployer,
     isGuest,
+    isPending,
     isConnected,
     address,
-    canAccessRoute,
+    isLoadingRole,
     dashboardRoute,
   }
 }

@@ -37,6 +37,12 @@ contract CredentialRegistry {
         string cid;
     }
 
+    struct InstitutionInfo {
+        address addr;
+        string cid;
+        Role role;
+    }
+
     address[] private pendingInstitutionList;
     address[] private institutionList;
 
@@ -48,7 +54,6 @@ contract CredentialRegistry {
     mapping (bytes32 => Credential) public credentials;
     mapping (address => bytes32[]) public studentCredentials;
     mapping (address => bytes32[]) public institutionCredentials;
-
 
     event RoleAssigned(address indexed user, Role role);
     event ApplicationStatusUpdate(address indexed applicant, address indexed institution, bytes32 appId, ApplicationStatus status);
@@ -72,27 +77,32 @@ contract CredentialRegistry {
     }
 
     // get pending institutions
-    function getPendingInstitutions() external view onlyAdmin returns (User[] memory _pendingInstitutionList) {
-        _pendingInstitutionList = new User[](pendingInstitutionList.length);
+    function getPendingInstitutions() external view onlyAdmin returns (InstitutionInfo[] memory) {
+        InstitutionInfo[] memory _pendingInstitutions = new InstitutionInfo[](pendingInstitutionList.length);
         for (uint i = 0; i < pendingInstitutionList.length; i++) {
-            _pendingInstitutionList[i] = users[pendingInstitutionList[i]];
+            address pendingAddr = pendingInstitutionList[i];
+            User storage pendingUser = users[pendingAddr];
+            _pendingInstitutions[i] = InstitutionInfo(pendingAddr, pendingUser.cid, pendingUser.role);
         }
+        return _pendingInstitutions;
     }
 
     // get verified institutions
-    function getVerifiedInstitutions() external view onlyAdmin returns (User[] memory _verifiedInstitutionList) {
-        _verifiedInstitutionList = new User[](institutionList.length);
+    function getVerifiedInstitutions() external view onlyAdmin returns (InstitutionInfo[] memory) {
+        InstitutionInfo[] memory _verifiedInstitutions = new InstitutionInfo[](institutionList.length);
         for (uint i = 0; i < institutionList.length; i++) {
-            _verifiedInstitutionList[i] = users[institutionList[i]];
+            address verifiedAddr = institutionList[i];
+            User storage verifiedUser = users[verifiedAddr];
+            _verifiedInstitutions[i] = InstitutionInfo(verifiedAddr, verifiedUser.cid, verifiedUser.role);
         }
+        return _verifiedInstitutions;
     }
 
-    // Submit institution for verification
     function submitInstitutionForVerification(string calldata cid) external {
-        require(users[msg.sender].role != Role.Institution, "User is already an Institution");
-        require(users[msg.sender].role != Role.Pending, "User is already pending verification");
+        require(users[msg.sender].role == Role.None, "User already has a role");
+        require(users[msg.sender].role != Role.Pending, "Institution is already pending verification");
         require(bytes(cid).length > 0, "CID cannot be empty");
-
+        // Now, perform the original registration logic
         users[msg.sender].role = Role.Pending;
         users[msg.sender].cid = cid;
         pendingInstitutionList.push(msg.sender);

@@ -53,11 +53,11 @@ export function BatchVerificationTable({
           {isBatchVerifying
             ? `Verifying... ${batchProgress}%`
             : batchItems.length > 0 &&
-              batchItems.every(
-                (item) => item.status && item.status !== 'pending'
-              )
-            ? 'Verification Completed'
-            : 'Start Verification'}
+                batchItems.every(
+                  (item) => item.status && item.status !== 'pending'
+                )
+              ? 'Verification Completed'
+              : 'Start Verification'}
         </Button>
       </div>
 

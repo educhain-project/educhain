@@ -1,4 +1,5 @@
 import { network } from "hardhat";
+import type { Address } from "viem";
 
 async function main() {
   console.log("🔍 Credential Registry Gas Analysis");
@@ -41,27 +42,25 @@ async function main() {
 
   // Helpers to parse ApplicationStatusUpdate event data
   // data layout: [appId (32 bytes)] [status (32 bytes)]
-  const getAppIdFromLog = (data: `0x${string}`) =>
-    ("0x" + data.slice(2, 66)) as `0x${string}`;
-  const getStatusFromLog = (data: `0x${string}`) =>
+  const getAppIdFromLog = (data: Address) =>
+    ("0x" + data.slice(2, 66)) as Address;
+  const getStatusFromLog = (data: Address) =>
     Number(BigInt("0x" + data.slice(66, 130)));
 
-  // 1. INSTITUTION VERIFICATION WORKFLOW
-  console.log("\n🎭 1. INSTITUTION VERIFICATION WORKFLOW");
-  console.log("-".repeat(40));
-
-  // Institution submits for verification
-  const submitTx =
+  // Institution submits for verification with single submitInstitutionForVerification call
+  const registerInstitutionTx =
     await credentialRegistry.write.submitInstitutionForVerification(
       ["QmInstitutionVerification123"],
       { account: institution.account }
     );
-  const submitReceipt = await publicClient.waitForTransactionReceipt({
-    hash: submitTx,
-  });
+  const registerInstitutionReceipt =
+    await publicClient.waitForTransactionReceipt({
+      hash: registerInstitutionTx,
+    });
+
   gasResults["submitInstitution"] = {
-    gas: submitReceipt.gasUsed,
-    cost: calculateCost(submitReceipt.gasUsed),
+    gas: registerInstitutionReceipt.gasUsed,
+    cost: calculateCost(registerInstitutionReceipt.gasUsed),
   };
 
   // Admin approves institution
@@ -128,7 +127,7 @@ async function main() {
   const batchSizes = [2, 5, 10];
 
   for (const batchSize of batchSizes) {
-    const recipients: `0x${string}`[] = [];
+    const recipients: Address[] = [];
     const cids: string[] = [];
 
     // Create batch arrays (reuse students for larger batches)
@@ -212,7 +211,7 @@ async function main() {
     fromBlock: submitAppReceipt.blockNumber,
     toBlock: submitAppReceipt.blockNumber,
   });
-  const appId = getAppIdFromLog(submitAppLogs[0].data as `0x${string}`);
+  const appId = getAppIdFromLog(submitAppLogs[0].data as Address);
 
   // Employer verifies the application (should be Verified unless creds invalid)
   const verifyAppTx = await credentialRegistry.write.verifyApplication(
@@ -231,7 +230,7 @@ async function main() {
     fromBlock: verifyAppReceipt.blockNumber,
     toBlock: verifyAppReceipt.blockNumber,
   });
-  const status = getStatusFromLog(verifyLogs[0].data as `0x${string}`);
+  const status = getStatusFromLog(verifyLogs[0].data as Address);
   console.log(
     `Application verified with status: ${
       status === 1 ? "Verified" : status === 2 ? "Refuted" : "Pending"
@@ -308,7 +307,7 @@ async function main() {
   const workflows = {
     "Institution Submission": {
       operations: ["submitInstitution"],
-      description: "Submit institution for verification",
+      description: "Register institution with IPFS CID",
     },
     "Institution Approval": {
       operations: ["approveInstitution"],
@@ -332,7 +331,7 @@ async function main() {
     },
     "Complete Institution Onboarding": {
       operations: ["submitInstitution", "approveInstitution", "singleIssue"],
-      description: "Submit + approve institution + issue first credential",
+      description: "Register + approve institution + issue first credential",
     },
     "Graduate 10 Students (Batch)": {
       operations: ["batch10"],
@@ -376,7 +375,7 @@ async function main() {
     const approveGas = Number(gasResults["approveInstitution"].gas);
     const totalOnboardingGas = submitGas + approveGas;
 
-    console.log(`  Submit for verification: ${submitGas} gas`);
+    console.log(`  Register institution: ${submitGas} gas`);
     console.log(`  Admin approval: ${approveGas} gas`);
     console.log(`  Total onboarding cost: ${totalOnboardingGas} gas`);
   }
@@ -430,7 +429,7 @@ async function main() {
   console.log("• View functions (verify, read) have no gas cost");
   console.log("• Batch operations provide significant gas savings");
   console.log(
-    "• Institution verification is two-step process (submit + approve)"
+    "• Institution registration is now single-step process (register + approve)"
   );
   console.log(
     "• Students and employers can interact directly (no registration needed)"

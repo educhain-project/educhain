@@ -11,10 +11,17 @@ const routePermissions: Record<string, string[]> = {
   '/institution': ['institution'],
   '/student': ['student'],
   '/employer': ['employer'],
+  '/pending': ['pending'],
 }
 
 const publicRoutes = ['/verify', '/register']
-const roleSpecificUsers = ['admin', 'institution', 'student', 'employer']
+const roleSpecificUsers = [
+  'admin',
+  'institution',
+  'student',
+  'employer',
+  'pending',
+]
 
 interface RouteGuardProps {
   children: React.ReactNode
@@ -26,6 +33,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
   const { userRole, isConnected, dashboardRoute } = useUserRole()
   const { isConnecting, isReconnecting } = useAccount()
   const [isChecking, setIsChecking] = useState(true)
+  const [lastRedirect, setLastRedirect] = useState<string | null>(null)
 
   const requiredRoles = useMemo(() => {
     return Object.entries(routePermissions).find(([route]) =>
@@ -41,42 +49,56 @@ export function RouteGuard({ children }: RouteGuardProps) {
       return
     }
 
-    // If route requires specific role
-    if (requiredRoles) {
-      if (!isConnected || !requiredRoles.includes(userRole)) {
-        router.replace('/')
-        setIsChecking(false)
-        return
+    // Prevent rapid redirects - add a small delay
+    const timer = setTimeout(() => {
+      // If route requires specific role
+      if (requiredRoles) {
+        if (!isConnected || !requiredRoles.includes(userRole)) {
+          if (lastRedirect !== '/') {
+            setLastRedirect('/')
+            router.replace('/')
+          }
+          setIsChecking(false)
+          return
+        }
       }
-    }
 
-    // Restrict role-specific users from accessing public routes
-    if (isConnected && roleSpecificUsers.includes(userRole)) {
-      if (publicRoutes.includes(pathname)) {
-        router.replace(dashboardRoute)
-        setIsChecking(false)
-        return
+      // Restrict role-specific users from accessing public routes
+      if (isConnected && roleSpecificUsers.includes(userRole)) {
+        if (publicRoutes.includes(pathname)) {
+          if (lastRedirect !== dashboardRoute) {
+            setLastRedirect(dashboardRoute)
+            router.replace(dashboardRoute)
+          }
+          setIsChecking(false)
+          return
+        }
       }
-    }
 
-    // Handle logout - if user was on a role-specific page and disconnects
-    if (
-      !isConnected &&
-      pathname !== '/' &&
-      pathname !== '/verify' &&
-      pathname !== '/register'
-    ) {
-      const isRoleSpecificRoute = Object.keys(routePermissions).some((route) =>
-        pathname.startsWith(route)
-      )
-      if (isRoleSpecificRoute) {
-        router.replace('/')
-        setIsChecking(false)
-        return
+      // Handle logout - if user was on a role-specific page and disconnects
+      if (
+        !isConnected &&
+        pathname !== '/' &&
+        pathname !== '/verify' &&
+        pathname !== '/register'
+      ) {
+        const isRoleSpecificRoute = Object.keys(routePermissions).some(
+          (route) => pathname.startsWith(route)
+        )
+        if (isRoleSpecificRoute) {
+          if (lastRedirect !== '/') {
+            setLastRedirect('/')
+            router.replace('/')
+          }
+          setIsChecking(false)
+          return
+        }
       }
-    }
 
-    setIsChecking(false)
+      setIsChecking(false)
+    }, 100) // Small delay to prevent rapid redirects
+
+    return () => clearTimeout(timer)
   }, [
     isConnected,
     isConnecting,
@@ -85,7 +107,8 @@ export function RouteGuard({ children }: RouteGuardProps) {
     pathname,
     router,
     requiredRoles,
-    dashboardRoute
+    dashboardRoute,
+    lastRedirect,
   ])
 
   if (isChecking) {
