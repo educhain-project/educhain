@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react'
 import { toast } from 'sonner'
-import type { InstitutionRegistrationRequest, Institution } from '@/types'
+import type {
+  InstitutionRegistrationRequest,
+  Institution,
+  Employer,
+} from '@/types'
 import type { Address } from 'viem'
 import { IPFS_GATEWAY } from '@/constants'
 
@@ -120,4 +124,16 @@ export const mapToApprovedInstitution = (
   documentUrl: metadata.documentCid
     ? `${IPFS_GATEWAY}${metadata.documentCid}`
     : undefined,
+})
+
+export const mapToEmployer = (
+  info: OnChainInstitution,
+  metadata: InstitutionMetadata
+): Employer => ({
+  id: info.addr,
+  name: metadata.institutionName,
+  email: metadata.contactEmail,
+  website: metadata.website,
+  walletAddress: info.addr,
+  approvedDate: new Date(),
 })

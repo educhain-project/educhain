@@ -45,6 +45,7 @@ contract CredentialRegistry {
 
     address[] private pendingInstitutionList;
     address[] private institutionList;
+    address[] private employerList;
 
     mapping (address => User) public users;
 
@@ -96,6 +97,17 @@ contract CredentialRegistry {
             _verifiedInstitutions[i] = InstitutionInfo(verifiedAddr, verifiedUser.cid, verifiedUser.role);
         }
         return _verifiedInstitutions;
+    }
+
+    // get registered employers
+    function getEmployers() external view onlyAdmin returns (InstitutionInfo[] memory) {
+        InstitutionInfo[] memory _employers = new InstitutionInfo[](employerList.length);
+        for (uint i = 0; i < employerList.length; i++) {
+            address employerAddr = employerList[i];
+            User storage employerUser = users[employerAddr];
+            _employers[i] = InstitutionInfo(employerAddr, employerUser.cid, employerUser.role);
+        }
+        return _employers;
     }
 
     function submitInstitutionForVerification(string calldata cid) external {
@@ -252,6 +264,7 @@ contract CredentialRegistry {
         
         users[msg.sender].role = Role.Employer;
         users[msg.sender].cid = cid;
+        employerList.push(msg.sender);
 
         emit RoleAssigned(msg.sender, Role.Employer);
     }

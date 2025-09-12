@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { mockEmployers } from '@/mock'
+// import { mockEmployers } from '@/mock'
 import type {
   InstitutionRegistrationRequest,
   Institution,
@@ -13,13 +13,14 @@ import { AdminOverview } from '@/app/admin/admin-overview'
 import { SearchAndFilters } from '@/app/admin/search-and-filters'
 import { PendingRequestsTable } from '@/app/admin/pending-requests-table'
 import { ApprovedInstitutionsTable } from '@/app/admin/approved-institutions-table'
-import { ApprovedEmployersTable } from '@/app/admin/approved-employers-table'
+import { ApprovedEmployersTable } from '@/app/admin/employers-table'
 import { InstitutionDetailsModal } from '@/app/admin/institution-details-modal'
 import { useAccount, useReadContract } from 'wagmi'
 import {
   useInstitutionMetadata,
   mapToPendingInstitution,
   mapToApprovedInstitution,
+  mapToEmployer,
 } from './use-institution-metadata'
 import { useUserRole } from '@/hooks'
 import { CredentialRegistryABI } from '@/constants/abi'
@@ -86,7 +87,29 @@ export default function AdminDashboard() {
     errorMessage: 'Failed to load verified institution details',
   })
 
-  const [approvedEmployers] = useState(mockEmployers)
+  const {
+    data: onChainEmployers,
+    isLoading: isLoadingEmployers,
+    error: employersOnChainError,
+  } = useReadContract({
+    address: CREDENTIAL_REGISTRY_ADDRESS,
+    abi: CredentialRegistryABI,
+    functionName: 'getEmployers',
+    query: {
+      enabled: isConnected && !!connectedAddress && isAdmin,
+    },
+  })
+
+  const {
+    institutions: approvedEmployers,
+    isLoading: isLoadingEmployerMetadata,
+    error: employerMetadataError,
+  } = useInstitutionMetadata({
+    data: onChainEmployers,
+    mapToFormat: mapToEmployer,
+    errorToastId: 'ipfs-employer-fetch',
+    errorMessage: 'Failed to load employer details',
+  })
 
   const totalPendingInstitutions = pendingRequests.filter(
     (r) => r.role === 'institution' && r.status === 'pending'
@@ -207,7 +230,9 @@ export default function AdminDashboard() {
         (isLoadingOnChain ||
           isLoadingVerifiedOnChain ||
           isLoadingMetadata ||
-          isLoadingVerifiedMetadata) && (
+          isLoadingVerifiedMetadata ||
+          isLoadingEmployers ||
+          isLoadingEmployerMetadata) && (
           <div className="flex items-center justify-center min-h-[200px]">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
           </div>
@@ -227,6 +252,23 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {isConnected && isAdmin && employersOnChainError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <h2 className="text-lg font-semibold text-red-800">Contract Error</h2>
+          <p className="text-red-700">
+            Failed to connect to smart contract (employers):{' '}
+            {employersOnChainError.message}
+          </p>
+        </div>
+      )}
+
+      {isConnected && isAdmin && employerMetadataError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <h2 className="text-lg font-semibold text-red-800">IPFS Error</h2>
+          <p className="text-red-700">{employerMetadataError}</p>
+        </div>
+      )}
+
       {/* Main Content - only show if user has admin access and data is loaded */}
       {isConnected &&
         isAdmin &&
@@ -235,7 +277,9 @@ export default function AdminDashboard() {
         !isLoadingOnChain &&
         !isLoadingVerifiedOnChain &&
         !isLoadingMetadata &&
-        !isLoadingVerifiedMetadata && (
+        !isLoadingVerifiedMetadata &&
+        !isLoadingEmployers &&
+        !isLoadingEmployerMetadata && (
           <>
             <div>
               <h1 className="text-3xl font-bold">Admin Dashboard</h1>
@@ -261,7 +305,7 @@ export default function AdminDashboard() {
                   Verified Institutions ({totalApprovedInstitutions})
                 </TabsTrigger>
                 <TabsTrigger value="approved-employers">
-                  Verified Employers ({totalApprovedEmployers})
+                  Employers ({totalApprovedEmployers})
                 </TabsTrigger>
               </TabsList>
 
