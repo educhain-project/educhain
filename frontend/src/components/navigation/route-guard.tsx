@@ -30,10 +30,9 @@ interface RouteGuardProps {
 export function RouteGuard({ children }: RouteGuardProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const { userRole, isConnected, dashboardRoute } = useUserRole()
+  const { userRole, isConnected, dashboardRoute, isLoadingRole } = useUserRole()
   const { isConnecting, isReconnecting } = useAccount()
   const [isChecking, setIsChecking] = useState(true)
-  const [lastRedirect, setLastRedirect] = useState<string | null>(null)
 
   const requiredRoles = useMemo(() => {
     return Object.entries(routePermissions).find(([route]) =>
@@ -44,8 +43,8 @@ export function RouteGuard({ children }: RouteGuardProps) {
   useEffect(() => {
     setIsChecking(true)
 
-    // Wait for wallet to finish (re)connecting to avoid premature redirects
-    if (isConnecting || isReconnecting) {
+    // Wait for wallet to finish (re)connecting and role to load to avoid premature redirects
+    if (isConnecting || isReconnecting || isLoadingRole) {
       return
     }
 
@@ -54,8 +53,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
       // If route requires specific role
       if (requiredRoles) {
         if (!isConnected || !requiredRoles.includes(userRole)) {
-          if (lastRedirect !== '/') {
-            setLastRedirect('/')
+          if (pathname !== '/') {
             router.replace('/')
           }
           setIsChecking(false)
@@ -66,8 +64,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
       // Restrict role-specific users from accessing public routes
       if (isConnected && roleSpecificUsers.includes(userRole)) {
         if (publicRoutes.includes(pathname)) {
-          if (lastRedirect !== dashboardRoute) {
-            setLastRedirect(dashboardRoute)
+          if (pathname !== dashboardRoute) {
             router.replace(dashboardRoute)
           }
           setIsChecking(false)
@@ -86,8 +83,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
           (route) => pathname.startsWith(route)
         )
         if (isRoleSpecificRoute) {
-          if (lastRedirect !== '/') {
-            setLastRedirect('/')
+          if (pathname !== '/') {
             router.replace('/')
           }
           setIsChecking(false)
@@ -103,12 +99,12 @@ export function RouteGuard({ children }: RouteGuardProps) {
     isConnected,
     isConnecting,
     isReconnecting,
+    isLoadingRole,
     userRole,
     pathname,
     router,
     requiredRoles,
     dashboardRoute,
-    lastRedirect,
   ])
 
   if (isChecking) {

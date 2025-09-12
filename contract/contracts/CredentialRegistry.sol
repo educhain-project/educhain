@@ -45,6 +45,7 @@ contract CredentialRegistry {
 
     address[] private pendingInstitutionList;
     address[] private institutionList;
+    address[] private employerList;
 
     mapping (address => User) public users;
 
@@ -98,10 +99,22 @@ contract CredentialRegistry {
         return _verifiedInstitutions;
     }
 
+    // get registered employers
+    function getEmployers() external view onlyAdmin returns (InstitutionInfo[] memory) {
+        InstitutionInfo[] memory _employers = new InstitutionInfo[](employerList.length);
+        for (uint i = 0; i < employerList.length; i++) {
+            address employerAddr = employerList[i];
+            User storage employerUser = users[employerAddr];
+            _employers[i] = InstitutionInfo(employerAddr, employerUser.cid, employerUser.role);
+        }
+        return _employers;
+    }
+
     function submitInstitutionForVerification(string calldata cid) external {
-        require(users[msg.sender].role == Role.None, "User already has a role");
-        require(users[msg.sender].role != Role.Pending, "Institution is already pending verification");
         require(bytes(cid).length > 0, "CID cannot be empty");
+        require(users[msg.sender].role != Role.Pending, "User is already pending verification");
+        require(users[msg.sender].role != Role.Institution, "User is already an Institution");
+        require(users[msg.sender].role == Role.None, "User already has a role");
         // Now, perform the original registration logic
         users[msg.sender].role = Role.Pending;
         users[msg.sender].cid = cid;
@@ -117,26 +130,7 @@ contract CredentialRegistry {
 
         users[institution].role = Role.Institution;
         institutionList.push(institution);
-        emit InstitutionStatusUpdate(institution, users[institution].cid, Role.Institution);
-    }
-
-    // Reject institution application
-    function rejectInstitution(address institution) external onlyAdmin {
-        require(users[institution].role == Role.Pending || users[institution].role == Role.Institution, "Institution is not pending or verified");
-
-        delete users[institution];
-        // if the institution was verified, also remove from institutions list
-        if (users[institution].role == Role.Institution) {
-            for (uint i = 0; i < institutionList.length; i++) {
-                if (institutionList[i] == institution) {
-                    institutionList[i] = institutionList[institutionList.length - 1];
-                    institutionList.pop();
-                    break;
-                }
-            }
-        }
-
-        // also remove from pendingInstitutionList if it was pending
+        // remove from pending list if present
         for (uint i = 0; i < pendingInstitutionList.length; i++) {
             if (pendingInstitutionList[i] == institution) {
                 pendingInstitutionList[i] = pendingInstitutionList[pendingInstitutionList.length - 1];
@@ -144,6 +138,33 @@ contract CredentialRegistry {
                 break;
             }
         }
+        emit InstitutionStatusUpdate(institution, users[institution].cid, Role.Institution);
+    }
+
+    // Reject institution application
+    function rejectInstitution(address institution) external onlyAdmin {
+        Role prevRole = users[institution].role;
+        require(prevRole == Role.Pending || prevRole == Role.Institution, "Institution is not pending or verified");
+
+        // remove from verified institutions list if present
+        for (uint i = 0; i < institutionList.length; i++) {
+            if (institutionList[i] == institution) {
+                institutionList[i] = institutionList[institutionList.length - 1];
+                institutionList.pop();
+                break;
+            }
+        }
+
+        // remove from pending institutions list if present
+        for (uint i = 0; i < pendingInstitutionList.length; i++) {
+            if (pendingInstitutionList[i] == institution) {
+                pendingInstitutionList[i] = pendingInstitutionList[pendingInstitutionList.length - 1];
+                pendingInstitutionList.pop();
+                break;
+            }
+        }
+
+        delete users[institution];
 
         emit InstitutionStatusUpdate(institution, "", Role.None);
     }
@@ -243,6 +264,7 @@ contract CredentialRegistry {
         
         users[msg.sender].role = Role.Employer;
         users[msg.sender].cid = cid;
+        employerList.push(msg.sender);
 
         emit RoleAssigned(msg.sender, Role.Employer);
     }

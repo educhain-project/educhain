@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { mockInstitutions, mockEmployers } from '@/mock'
+// import { mockEmployers } from '@/mock'
 import type {
   InstitutionRegistrationRequest,
   Institution,
@@ -13,19 +13,18 @@ import { AdminOverview } from '@/app/admin/admin-overview'
 import { SearchAndFilters } from '@/app/admin/search-and-filters'
 import { PendingRequestsTable } from '@/app/admin/pending-requests-table'
 import { ApprovedInstitutionsTable } from '@/app/admin/approved-institutions-table'
-import { ApprovedEmployersTable } from '@/app/admin/approved-employers-table'
+import { ApprovedEmployersTable } from '@/app/admin/employers-table'
 import { InstitutionDetailsModal } from '@/app/admin/institution-details-modal'
 import { useAccount, useReadContract } from 'wagmi'
-import { useUserRole } from '@/hooks/use-user-role'
+import {
+  useInstitutionMetadata,
+  mapToPendingInstitution,
+  mapToApprovedInstitution,
+  mapToEmployer,
+} from './use-institution-metadata'
+import { useUserRole } from '@/hooks'
 import { CredentialRegistryABI } from '@/constants/abi'
 import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
-
-type InstitutionMetadata = {
-  institutionName: string
-  contactEmail: string
-  website: string
-  documentCid: string
-}
 
 export default function AdminDashboard() {
   const { address: connectedAddress, isConnected } = useAccount()
@@ -35,14 +34,12 @@ export default function AdminDashboard() {
     InstitutionRegistrationRequest | Institution | Employer | null
   >(null)
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false)
-  const [pendingRequests, setPendingRequests] = useState<
-    InstitutionRegistrationRequest[]
-  >([])
 
   const {
-    data: pendingContractData,
+    data: institutionRequests,
     isLoading: isLoadingOnChain,
     error: onChainError,
+    refetch: refetchPendingInstitutions,
   } = useReadContract({
     address: CREDENTIAL_REGISTRY_ADDRESS,
     abi: CredentialRegistryABI,
@@ -52,81 +49,67 @@ export default function AdminDashboard() {
     },
   })
 
-  const [isLoadingMetadata, setIsLoadingMetadata] = useState(false)
-  const [metadataError, setMetadataError] = useState<string | null>(null)
+  const {
+    data: verifiedInstitutions,
+    isLoading: isLoadingVerifiedOnChain,
+    error: verifiedOnChainError,
+    refetch: refetchVerifiedInstitutions,
+  } = useReadContract({
+    address: CREDENTIAL_REGISTRY_ADDRESS,
+    abi: CredentialRegistryABI,
+    functionName: 'getVerifiedInstitutions',
+    query: {
+      enabled: isConnected && !!connectedAddress && isAdmin,
+    },
+  })
 
-  useEffect(() => {
-    const fetchMetadata = async () => {
-      if (!pendingContractData || pendingContractData.length === 0) {
-        setPendingRequests([])
-        setIsLoadingMetadata(false)
-        return
-      }
+  // Use the custom hook for pending institutions
+  const {
+    institutions: pendingRequests,
+    isLoading: isLoadingMetadata,
+    error: metadataError,
+  } = useInstitutionMetadata({
+    data: institutionRequests,
+    mapToFormat: mapToPendingInstitution,
+    errorToastId: 'ipfs-fetch',
+    errorMessage: 'Failed to load registration details',
+  })
 
-      setIsLoadingMetadata(true)
-      setMetadataError(null)
-      toast.loading('Fetching registration details from IPFS...', {
-        id: 'ipfs-fetch',
-      })
+  // Use the custom hook for verified institutions
+  const {
+    institutions: approvedInstitutions,
+    isLoading: isLoadingVerifiedMetadata,
+    error: verifiedMetadataError,
+  } = useInstitutionMetadata({
+    data: verifiedInstitutions,
+    mapToFormat: mapToApprovedInstitution,
+    errorToastId: 'ipfs-verified-fetch',
+    errorMessage: 'Failed to load verified institution details',
+  })
 
-      try {
-        const requests = pendingContractData.map(async (info) => {
-          try {
-            const response = await fetch(
-              `https://gateway.pinata.cloud/ipfs/${info.cid}`
-            )
-            if (!response.ok) {
-              throw new Error(`Failed to fetch IPFS data for CID: ${info.cid}`)
-            }
-            const metadata: InstitutionMetadata = await response.json()
+  const {
+    data: onChainEmployers,
+    isLoading: isLoadingEmployers,
+    error: employersOnChainError,
+  } = useReadContract({
+    address: CREDENTIAL_REGISTRY_ADDRESS,
+    abi: CredentialRegistryABI,
+    functionName: 'getEmployers',
+    query: {
+      enabled: isConnected && !!connectedAddress && isAdmin,
+    },
+  })
 
-            return {
-              id: info.addr,
-              walletAddress: info.addr,
-              institutionName: metadata.institutionName,
-              contactEmail: metadata.contactEmail,
-              website: metadata.website,
-              status: 'pending' as const,
-              role: 'institution' as const,
-              submittedDate: new Date(), // Placeholder
-              documentUrl: `https://gateway.pinata.cloud/ipfs/${metadata.documentCid}`,
-              ipfsHash: info.cid,
-            }
-          } catch {
-            return {
-              id: info.addr,
-              walletAddress: info.addr,
-              institutionName: 'Error fetching metadata',
-              contactEmail: 'N/A',
-              website: 'N/A',
-              status: 'pending' as const,
-              role: 'institution' as const,
-              submittedDate: new Date(),
-              documentUrl: '',
-              ipfsHash: info.cid,
-            }
-          }
-        })
-
-        // Wait for all fetch requests to complete
-        const settledRequests = await Promise.all(requests)
-        setPendingRequests(settledRequests)
-        toast.success('Registration details loaded!', { id: 'ipfs-fetch' })
-      } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : 'Failed to fetch metadata'
-        setMetadataError(errorMessage)
-        toast.error('Failed to load registration details', { id: 'ipfs-fetch' })
-      } finally {
-        setIsLoadingMetadata(false)
-      }
-    }
-
-    fetchMetadata()
-  }, [pendingContractData])
-
-  const [approvedInstitutions] = useState(mockInstitutions)
-  const [approvedEmployers] = useState(mockEmployers)
+  const {
+    institutions: approvedEmployers,
+    isLoading: isLoadingEmployerMetadata,
+    error: employerMetadataError,
+  } = useInstitutionMetadata({
+    data: onChainEmployers,
+    mapToFormat: mapToEmployer,
+    errorToastId: 'ipfs-employer-fetch',
+    errorMessage: 'Failed to load employer details',
+  })
 
   const totalPendingInstitutions = pendingRequests.filter(
     (r) => r.role === 'institution' && r.status === 'pending'
@@ -168,20 +151,14 @@ export default function AdminDashboard() {
     setIsDetailsModalOpen(true)
   }
 
-  const handleApproveRequest = (requestId: string) => {
-    // For now, just show success message since we're using read-only contract data
-    // In a full implementation, this would call the smart contract's approve function
-    toast.success(
-      `Approval functionality would be triggered for request ${requestId}`
-    )
+  const handleApproveRequest = () => {
+    refetchPendingInstitutions()
+    refetchVerifiedInstitutions()
   }
 
-  const handleRejectRequest = (requestId: string) => {
-    // For now, just show success message since we're using read-only contract data
-    // In a full implementation, this would call the smart contract's reject function
-    toast.success(
-      `Rejection functionality would be triggered for request ${requestId}`
-    )
+  const handleRejectRequest = () => {
+    refetchPendingInstitutions()
+    refetchVerifiedInstitutions()
   }
 
   const handleCopyToClipboard = async (text: string) => {
@@ -232,16 +209,34 @@ export default function AdminDashboard() {
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
           <h2 className="text-lg font-semibold text-red-800">Contract Error</h2>
           <p className="text-red-700">
-            Failed to connect to smart contract: {onChainError.message}
+            Failed to connect to smart contract (pending):{' '}
+            {onChainError.message}
           </p>
         </div>
       )}
 
-      {isConnected && isAdmin && (isLoadingOnChain || isLoadingMetadata) && (
-        <div className="flex items-center justify-center min-h-[200px]">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      {isConnected && isAdmin && verifiedOnChainError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <h2 className="text-lg font-semibold text-red-800">Contract Error</h2>
+          <p className="text-red-700">
+            Failed to connect to smart contract (verified):{' '}
+            {verifiedOnChainError.message}
+          </p>
         </div>
       )}
+
+      {isConnected &&
+        isAdmin &&
+        (isLoadingOnChain ||
+          isLoadingVerifiedOnChain ||
+          isLoadingMetadata ||
+          isLoadingVerifiedMetadata ||
+          isLoadingEmployers ||
+          isLoadingEmployerMetadata) && (
+          <div className="flex items-center justify-center min-h-[200px]">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          </div>
+        )}
 
       {isConnected && isAdmin && metadataError && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
@@ -250,12 +245,41 @@ export default function AdminDashboard() {
         </div>
       )}
 
+      {isConnected && isAdmin && verifiedMetadataError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <h2 className="text-lg font-semibold text-red-800">IPFS Error</h2>
+          <p className="text-red-700">{verifiedMetadataError}</p>
+        </div>
+      )}
+
+      {isConnected && isAdmin && employersOnChainError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <h2 className="text-lg font-semibold text-red-800">Contract Error</h2>
+          <p className="text-red-700">
+            Failed to connect to smart contract (employers):{' '}
+            {employersOnChainError.message}
+          </p>
+        </div>
+      )}
+
+      {isConnected && isAdmin && employerMetadataError && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <h2 className="text-lg font-semibold text-red-800">IPFS Error</h2>
+          <p className="text-red-700">{employerMetadataError}</p>
+        </div>
+      )}
+
       {/* Main Content - only show if user has admin access and data is loaded */}
       {isConnected &&
         isAdmin &&
         !onChainError &&
+        !verifiedOnChainError &&
         !isLoadingOnChain &&
-        !isLoadingMetadata && (
+        !isLoadingVerifiedOnChain &&
+        !isLoadingMetadata &&
+        !isLoadingVerifiedMetadata &&
+        !isLoadingEmployers &&
+        !isLoadingEmployerMetadata && (
           <>
             <div>
               <h1 className="text-3xl font-bold">Admin Dashboard</h1>
@@ -278,10 +302,10 @@ export default function AdminDashboard() {
                   Pending Institutions ({totalPendingInstitutions})
                 </TabsTrigger>
                 <TabsTrigger value="approved-institutions">
-                  Registered Institutions ({totalApprovedInstitutions})
+                  Verified Institutions ({totalApprovedInstitutions})
                 </TabsTrigger>
                 <TabsTrigger value="approved-employers">
-                  Registered Employers ({totalApprovedEmployers})
+                  Employers ({totalApprovedEmployers})
                 </TabsTrigger>
               </TabsList>
 

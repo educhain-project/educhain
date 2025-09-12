@@ -321,6 +321,36 @@ export const CredentialRegistryABI = [
   },
   {
     inputs: [],
+    name: 'getEmployers',
+    outputs: [
+      {
+        components: [
+          {
+            internalType: 'address',
+            name: 'addr',
+            type: 'address',
+          },
+          {
+            internalType: 'string',
+            name: 'cid',
+            type: 'string',
+          },
+          {
+            internalType: 'enum CredentialRegistry.Role',
+            name: 'role',
+            type: 'uint8',
+          },
+        ],
+        internalType: 'struct CredentialRegistry.InstitutionInfo[]',
+        name: '',
+        type: 'tuple[]',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [],
     name: 'getInstitutionCredentials',
     outputs: [
       {

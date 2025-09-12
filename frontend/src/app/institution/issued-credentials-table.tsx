@@ -21,16 +21,20 @@ import {
   SearchIcon,
   CalendarIcon,
   FileTextIcon,
+  CopyIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import type { Credential } from '@/types'
+import { IPFS_GATEWAY } from '@/constants'
 
 interface IssuedCredentialsTableProps {
   credentials: Credential[]
+  isLoading?: boolean
 }
 
 export function IssuedCredentialsTable({
   credentials,
+  isLoading,
 }: IssuedCredentialsTableProps) {
   const [credentialSearch, setCredentialSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
@@ -69,8 +73,37 @@ export function IssuedCredentialsTable({
     }).format(date)
   }
 
-  const handleViewCredential = (credential: Credential) => {
-    const pdfUrl = `data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFszIDAgUl0KL0NvdW50IDEKPD4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAyIDAgUgovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA0IDAgUgo+Pgo+PgovTWVkaWFCb3ggWzAgMCA2MTIgNzkyXQovQ29udGVudHMgNSAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL0ZvbnQKL1N1YnR5cGUgL1R5cGUxCi9CYXNlRm9udCAvSGVsdmV0aWNhCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9MZW5ndGggNDQKPj4Kc3RyZWFtCkJUCi9GMSAyNCBUZgo1MCA3MDAgVGQKKENyZWRlbnRpYWwgUERGKSBUagpFVApzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZgowMDAwMDAwMDE1IDAwMDAwIG4KMDAwMDAwMDA2NiAwMDAwMCBuCjAwMDAwMDAxMjUgMDAwMDAgbgowMDAwMDAwMjc5IDAwMDAwIG4KMDAwMDAwMDM3NiAwMDAwMCBuCnRyYWlsZXIKPDwKL1NpemUgNgovUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKNDcwCiUlRU9G`
+  // Resolve a usable document URL for a credential, preferring embedded documentUrl,
+  // then falling back to fetching metadata JSON via its ipfsHash (metadata CID).
+  const resolveDocumentUrl = async (
+    credential: Credential
+  ): Promise<string | null> => {
+    if (credential.documentUrl) return credential.documentUrl
+    if (!credential.ipfsHash) return null
+    try {
+      const res = await fetch(`${IPFS_GATEWAY}${credential.ipfsHash}`)
+      if (!res.ok) return null
+      const meta = (await res.json()) as { documentCid?: string }
+      if (meta?.documentCid) return `${IPFS_GATEWAY}${meta.documentCid}`
+    } catch {
+      // fallthrough
+    }
+    return null
+  }
+
+  const sanitizeFilename = (s: string) =>
+    s
+      .trim()
+      .replace(/\s+/g, '_')
+      .replace(/[^a-zA-Z0-9_\-\.]/g, '')
+      .slice(0, 80)
+
+  const handleViewCredential = async (credential: Credential) => {
+    const url = await resolveDocumentUrl(credential)
+    if (!url) {
+      toast.error('Document not available for this credential')
+      return
+    }
 
     const newWindow = window.open('', '_blank')
     if (newWindow) {
@@ -84,7 +117,7 @@ export function IssuedCredentialsTable({
             </style>
           </head>
           <body>
-            <iframe src="${pdfUrl}" type="application/pdf"></iframe>
+            <iframe src="${url}" type="application/pdf"></iframe>
           </body>
         </html>
       `)
@@ -94,8 +127,47 @@ export function IssuedCredentialsTable({
     }
   }
 
-  const handleDownloadCredential = (credential: Credential) => {
-    toast.success(`Downloaded credential for ${credential.studentName}`)
+  const handleDownloadCredential = async (credential: Credential) => {
+    try {
+      const url = await resolveDocumentUrl(credential)
+      if (!url) {
+        toast.error('Document not available for this credential')
+        return
+      }
+
+      const res = await fetch(url)
+      if (!res.ok) {
+        toast.error('Failed to download credential document')
+        return
+      }
+      const blob = await res.blob()
+      const objectUrl = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      const base =
+        `${sanitizeFilename(credential.studentName || 'student')}` +
+        `_${sanitizeFilename(credential.credentialName || 'credential')}.pdf`
+      a.href = objectUrl
+      a.download = base
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      window.URL.revokeObjectURL(objectUrl)
+
+      toast.success(`Downloaded credential for ${credential.studentName}`)
+    } catch {
+      toast.error('Failed to download credential document')
+    }
+  }
+
+  const handleCopyAddress = (address: string) => {
+    navigator.clipboard
+      .writeText(address)
+      .then(() => {
+        toast.success('Wallet address copied to clipboard')
+      })
+      .catch(() => {
+        toast.error('Failed to copy wallet address')
+      })
   }
 
   return (
@@ -122,19 +194,61 @@ export function IssuedCredentialsTable({
                 value={credentialSearch}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 className="pl-10"
+                disabled={Boolean(isLoading)}
               />
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          {filteredCredentials.length > 0 ? (
+          {isLoading ? (
             <>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Student Name</TableHead>
                     <TableHead>Credential Name</TableHead>
-                    <TableHead>Wallet Address</TableHead>
+                    <TableHead>Issue Date</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell colSpan={4} className="py-12">
+                      <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                        {/* Spinner */}
+                        <svg
+                          className="h-4 w-4 animate-spin"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                            fill="none"
+                          />
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                          />
+                        </svg>
+                        <span>Fetching issued credentials from chain...</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </>
+          ) : filteredCredentials.length > 0 ? (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student Name</TableHead>
+                    <TableHead>Credential Name</TableHead>
                     <TableHead>Issue Date</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
@@ -143,15 +257,29 @@ export function IssuedCredentialsTable({
                   {paginatedCredentials.map((credential) => (
                     <TableRow key={credential.id}>
                       <TableCell className="font-medium">
-                        {credential.studentName}
-                      </TableCell>
-                      <TableCell>{credential.credentialName}</TableCell>
-                      <TableCell>
-                        <div className="text-sm font-mono text-muted-foreground">
-                          {credential.studentAddress.slice(0, 6)}...
-                          {credential.studentAddress.slice(-4)}
+                        <div>
+                          <div className="font-medium">
+                            {credential.studentName}
+                          </div>
+                          <div className="flex items-center gap-1 text-xs font-mono text-muted-foreground mt-1">
+                            <span>
+                              {credential.studentAddress.slice(0, 6)}...
+                              {credential.studentAddress.slice(-4)}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-4 w-4 p-0"
+                              onClick={() =>
+                                handleCopyAddress(credential.studentAddress)
+                              }
+                            >
+                              <CopyIcon className="h-1.5 w-1.5" />
+                            </Button>
+                          </div>
                         </div>
                       </TableCell>
+                      <TableCell>{credential.credentialName}</TableCell>
                       <TableCell>
                         <div className="flex items-center text-sm text-gray-600">
                           <CalendarIcon className="h-4 w-4 mr-2" />

@@ -44,7 +44,7 @@ export function AdminOverview({
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">
-            Approved Employers
+            Employers
           </CardTitle>
         </CardHeader>
         <CardContent>
