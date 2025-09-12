@@ -33,11 +33,22 @@ export function useUserRole() {
       !isConnected ||
       !address ||
       isLoadingRole ||
-      typeof contractRole !== 'number'
+      contractRole === undefined ||
+      contractRole === null
     ) {
       return 'guest'
     }
-    return roleMap[contractRole] || 'guest'
+
+    const roleNumber =
+      typeof contractRole === 'bigint'
+        ? Number(contractRole)
+        : typeof contractRole === 'number'
+          ? contractRole
+          : Number.NaN
+
+    const mapped = roleMap[roleNumber] || 'guest'
+
+    return mapped
   }, [address, isConnected, contractRole, isLoadingRole])
 
   const isAdmin = userRole === 'admin'

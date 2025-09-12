@@ -11,19 +11,20 @@ interface RoleRedirectProps {
 
 export function RoleRedirect({ children }: RoleRedirectProps) {
   const router = useRouter()
-  const { userRole, isConnected, dashboardRoute } = useUserRole()
+  const { userRole, isConnected, dashboardRoute, isLoadingRole } = useUserRole()
   const { isConnecting, isReconnecting } = useAccount()
   const [isChecking, setIsChecking] = useState(true)
 
   useEffect(() => {
     setIsChecking(true)
 
-    // Wait for wallet to finish (re)connecting to avoid premature redirects
-    if (isConnecting || isReconnecting) {
+    // Wait for wallet to finish (re)connecting and for role to load to avoid premature redirects
+    if (isConnecting || isReconnecting || isLoadingRole) {
       return
     }
 
     // Redirect role-specific users immediately (login detection handled by LoginToast globally)
+
     if (isConnected && userRole !== 'guest') {
       router.replace(dashboardRoute)
       setIsChecking(false)
@@ -34,6 +35,7 @@ export function RoleRedirect({ children }: RoleRedirectProps) {
     isConnected,
     isConnecting,
     isReconnecting,
+    isLoadingRole,
     userRole,
     dashboardRoute,
     router,
