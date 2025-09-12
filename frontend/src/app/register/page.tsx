@@ -18,6 +18,13 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { setUserRoleForAddress } from '@/mock'
 import { CredentialRegistryABI } from '@/constants/abi'
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi'
@@ -40,6 +47,7 @@ const registrationSchema = z.object({
     .string()
     .url('Please enter a valid website URL')
     .max(200, 'Website URL must be less than 200 characters'),
+  role: z.enum(['institution', 'employer']),
 })
 
 type RegistrationFormData = z.infer<typeof registrationSchema>
@@ -51,6 +59,9 @@ export default function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isDragOver, setIsDragOver] = useState(false)
   const [uploadedCids, setUploadedCids] = useState<string[]>([]) // Track uploaded CIDs for cleanup
+  const [submittedRole, setSubmittedRole] = useState<
+    'institution' | 'employer' | null
+  >(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
 
@@ -60,6 +71,7 @@ export default function RegisterPage() {
       institutionName: '',
       contactEmail: '',
       website: '',
+      role: 'institution',
     },
   })
 
@@ -113,10 +125,15 @@ export default function RegisterPage() {
       toast.loading('Please confirm the transaction in your wallet...', {
         id: 'tx',
       })
+      const fn =
+        formData.role === 'institution'
+          ? 'submitInstitutionForVerification'
+          : 'registerEmployer'
+      setSubmittedRole(formData.role)
       writeContract({
         address: CREDENTIAL_REGISTRY_ADDRESS,
         abi: CredentialRegistryABI,
-        functionName: 'submitInstitutionForVerification',
+        functionName: fn,
         args: [metadataCid],
       })
     } catch (err) {
@@ -134,20 +151,34 @@ export default function RegisterPage() {
 
   // Handle transaction success
   useEffect(() => {
-    if (isConfirmed) {
-      toast.success('Transaction Confirmed!', {
-        description: 'Your application is now pending admin review.',
-        id: 'tx',
-      })
-      setUserRoleForAddress(address!, 'guest')
-      form.reset()
-      setSelectedFile(null)
-      setFileError('')
-      setUploadedCids([])
-      router.replace('/')
+    if (isConfirmed && submittedRole) {
+      if (submittedRole === 'employer') {
+        toast.success('Transaction Confirmed!', {
+          description: 'Employer registered successfully.',
+          id: 'tx',
+        })
+        setUserRoleForAddress(address!, 'employer')
+        form.reset()
+        setSelectedFile(null)
+        setFileError('')
+        setUploadedCids([])
+        router.replace('/employer')
+      } else {
+        toast.success('Transaction Confirmed!', {
+          description: 'Your application is now pending admin review.',
+          id: 'tx',
+        })
+        setUserRoleForAddress(address!, 'guest')
+        form.reset()
+        setSelectedFile(null)
+        setFileError('')
+        setUploadedCids([])
+        router.replace('/')
+      }
       setIsSubmitting(false)
+      setSubmittedRole(null)
     }
-  }, [isConfirmed, address, form, router])
+  }, [isConfirmed, submittedRole, address, form, router])
 
   // Handle transaction error (including user rejection)
   useEffect(() => {
@@ -173,6 +204,7 @@ export default function RegisterPage() {
       }
 
       setIsSubmitting(false)
+      setSubmittedRole(null)
       reset()
     }
   }, [error, reset, uploadedCids])
@@ -245,24 +277,46 @@ export default function RegisterPage() {
   return (
     <div className="container mx-auto py-8">
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2">Register as Institution</h1>
-        <p className="text-gray-600 mb-8">
-          Join Educhain to issue verified academic credentials on the
-          blockchain.
-        </p>
+        <h1 className="text-3xl font-bold mb-8">Register</h1>
 
         <div className="bg-white p-6 rounded-lg shadow-sm border">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               <FormField
                 control={form.control}
+                name="role"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Register as</FormLabel>
+                    <FormControl>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="institution">
+                            Institution
+                          </SelectItem>
+                          <SelectItem value="employer">Employer</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="institutionName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>Organization Name</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Enter your institution name"
+                        placeholder="Enter your organization name"
                         {...field}
                       />
                     </FormControl>
@@ -280,7 +334,7 @@ export default function RegisterPage() {
                     <FormControl>
                       <Input
                         type="email"
-                        placeholder="admin@institution.edu"
+                        placeholder="contact@organization.com"
                         {...field}
                       />
                     </FormControl>
@@ -301,7 +355,7 @@ export default function RegisterPage() {
                     <FormControl>
                       <Input
                         type="url"
-                        placeholder="https://www.institution.edu"
+                        placeholder="https://www.organization.com"
                         {...field}
                       />
                     </FormControl>
