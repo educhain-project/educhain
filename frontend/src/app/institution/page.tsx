@@ -12,7 +12,7 @@ export default function InstitutionPage() {
   const [isBatchIssueOpen, setIsBatchIssueOpen] = useState(false)
 
   // Load issued credentials from the smart contract for the connected institution
-  const { credentials, isLoading, error } = useIssuedCredentials()
+  const { credentials, isLoading, error, refetch } = useIssuedCredentials()
 
   // Only show currently issued (non-revoked) in the table; already sorted by hook (newest first)
   const issuedCredentials = credentials.filter((c) => c.status === 'issued')
@@ -39,24 +39,26 @@ export default function InstitutionPage() {
           <QuickIssueForm
             isOpen={isQuickIssueOpen}
             onOpenChange={setIsQuickIssueOpen}
+            onIssuedSuccess={() => refetch()}
           />
           <BatchIssueModal
             isOpen={isBatchIssueOpen}
             onOpenChange={setIsBatchIssueOpen}
+            onIssuedSuccess={() => refetch()}
           />
         </div>
       </div>
 
       {/* Issued Credentials Table */}
-      {isLoading ? (
-        <div className="text-sm text-muted-foreground">
-          Fetching issued credentials from chain...
+      {error ? (
+        <div className="text-sm text-red-600">
+          Failed to load credentials: {error}
         </div>
       ) : null}
-      {error ? (
-        <div className="text-sm text-red-600">Failed to load credentials: {error}</div>
-      ) : null}
-      <IssuedCredentialsTable credentials={issuedCredentials} />
+      <IssuedCredentialsTable
+        credentials={issuedCredentials}
+        isLoading={isLoading}
+      />
     </div>
   )
 }

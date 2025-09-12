@@ -1,4 +1,6 @@
-import { useState, useRef } from 'react'
+'use client'
+
+import { useState, useRef, useEffect } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -20,15 +22,32 @@ import { toast } from 'sonner'
 import Papa from 'papaparse'
 import { BatchCredentialsTable } from './batch-credentials-table'
 import type { BatchCredential } from '@/types'
+import {
+  useWriteContract,
+  useWaitForTransactionReceipt,
+  useReadContract,
+} from 'wagmi'
+import { CredentialRegistryABI } from '@/constants/abi'
+import { CREDENTIAL_REGISTRY_ADDRESS, IPFS_GATEWAY } from '@/constants'
+import type { Address } from 'viem'
+import {
+  uploadFileToIPFS,
+  uploadJSONToIPFS,
+  unpinFileFromIPFS,
+} from '@/app/api/ipfs'
+import { generateCredentialPdf } from '@/lib/pdf'
+import { useUserRole } from '@/hooks/use-user-role'
 
 interface BatchIssueModalProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
+  onIssuedSuccess?: () => void
 }
 
 export function BatchIssueModal({
   isOpen,
   onOpenChange,
+  onIssuedSuccess,
 }: BatchIssueModalProps) {
   const [batchCredentials, setBatchCredentials] = useState<BatchCredential[]>(
     []
@@ -39,6 +58,89 @@ export function BatchIssueModal({
   const [isBatchSubmitting, setIsBatchSubmitting] = useState(false)
   const [batchProgress, setBatchProgress] = useState(0)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Batch issuance state
+  const [uploadedCids, setUploadedCids] = useState<string[]>([])
+  const [preprocessSuccessCount, setPreprocessSuccessCount] = useState(0)
+  const [preprocessFailureCount, setPreprocessFailureCount] = useState(0)
+
+  // Wallet/role and contract hooks
+  const { isConnected, isInstitution, address } = useUserRole()
+  const { writeContract, data: hash, error, reset } = useWriteContract()
+  const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
+  const { data: userData } = useReadContract({
+    address: CREDENTIAL_REGISTRY_ADDRESS,
+    abi: CredentialRegistryABI,
+    functionName: 'users',
+    args: address ? [address] : undefined,
+    query: { enabled: Boolean(isConnected && address) },
+  })
+
+  const cleanupUploadedFiles = async (cids: string[]) => {
+    for (const cid of cids) {
+      try {
+        await unpinFileFromIPFS(cid)
+      } catch {}
+    }
+    setUploadedCids([])
+  }
+
+  // Handle transaction success
+  useEffect(() => {
+    if (isConfirmed) {
+      toast.success('Batch issued successfully!', {
+        id: 'tx',
+        description: `${preprocessSuccessCount} credentials issued${preprocessFailureCount > 0 ? `, ${preprocessFailureCount} skipped` : ''}`,
+      })
+      setBatchProgress(100)
+      setBatchCredentials([])
+      setCsvFile(null)
+      setCsvError('')
+      onIssuedSuccess?.()
+      onOpenChange(false)
+      setBatchProgress(0)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+      setUploadedCids([])
+      setIsBatchSubmitting(false)
+    }
+  }, [
+    isConfirmed,
+    onOpenChange,
+    onIssuedSuccess,
+    preprocessFailureCount,
+    preprocessSuccessCount,
+  ])
+
+  // Handle transaction error (incl. user rejection)
+  useEffect(() => {
+    if (error) {
+      const msg = error.message?.toLowerCase?.() || ''
+      const isUserRejection =
+        msg.includes('user rejected') ||
+        msg.includes('user rejected the request')
+
+      toast.error(
+        isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed',
+        {
+          description: isUserRejection
+            ? 'You cancelled the transaction in your wallet.'
+            : error.message,
+          id: 'tx',
+        }
+      )
+
+      if (isUserRejection && uploadedCids.length > 0) {
+        toast.loading('Cleaning up uploaded files...', { id: 'cleanup' })
+        cleanupUploadedFiles(uploadedCids).then(() => {
+          toast.success('Files cleaned up successfully', { id: 'cleanup' })
+        })
+      }
+
+      setIsBatchSubmitting(false)
+      reset()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [error])
 
   const validateBatchField = (field: string, value: string) => {
     let error = ''
@@ -212,21 +314,6 @@ export function BatchIssueModal({
     )
   }
 
-  const addNewBatchCredential = () => {
-    const newCredential: BatchCredential = {
-      id: `batch-${Date.now()}`,
-      studentName: '',
-      studentAddress: '',
-      credentialName: '',
-      errors: {
-        studentName: 'Required',
-        studentAddress: 'Required',
-        credentialName: 'Required',
-      },
-    }
-    setBatchCredentials((prev) => [...prev, newCredential])
-  }
-
   const removeBatchCredential = (id: string) => {
     setBatchCredentials((prev) =>
       prev.filter((credential) => credential.id !== id)
@@ -261,44 +348,134 @@ export function BatchIssueModal({
       return
     }
 
+    if (!isConnected || !isInstitution) {
+      toast.error('Wallet not connected or not authorized as Institution')
+      return
+    }
+
     setIsBatchSubmitting(true)
     setBatchProgress(0)
+    setPreprocessSuccessCount(0)
+    setPreprocessFailureCount(0)
+
+    const preparedRecipients: Address[] = []
+    const preparedCids: string[] = []
+    const uploadedCidsForCleanup: string[] = []
 
     try {
-      const totalCredentials = batchCredentials.length
-      let successCount = 0
-      let failureCount = 0
+      // Resolve institution name from on-chain users[address].cid metadata (fallback to address)
+      let issuerName = address ?? 'Unknown issuer'
+      try {
+        let institutionCid: string | undefined
+        if (Array.isArray(userData)) {
+          const tuple = userData as readonly [number, string]
+          if (typeof tuple[1] === 'string') {
+            institutionCid = tuple[1]
+          }
+        }
+        if (institutionCid) {
+          const res = await fetch(`${IPFS_GATEWAY}${institutionCid}`)
+          if (res.ok) {
+            const meta = await res.json()
+            if (
+              meta?.institutionName &&
+              typeof meta.institutionName === 'string'
+            ) {
+              issuerName = meta.institutionName
+            }
+          }
+        }
+      } catch {
+        // ignore, fallback to address
+      }
 
-      for (let i = 0; i < totalCredentials; i++) {
-        await new Promise((resolve) => setTimeout(resolve, 500))
+      // Preprocess each credential: generate PDF, upload to IPFS, create metadata
+      const total = batchCredentials.length
+      // Single toast for all document uploads
+      toast.loading('Uploading documents...', { id: 'upload-pdfs' })
+      for (let i = 0; i < total; i++) {
+        const row = batchCredentials[i]
+        try {
+          toast.loading(`Preparing ${row.studentName}...`, { id: `prep-${i}` })
+          const pdfFile = await generateCredentialPdf({
+            studentName: row.studentName.trim(),
+            credentialName: row.credentialName.trim(),
+            issuerName,
+            issuerAddress: address as string,
+            issuedAt: new Date(),
+          })
+          toast.success(`PDF ready: ${row.studentName}`, { id: `prep-${i}` })
+          const documentCid = await uploadFileToIPFS(pdfFile)
+          uploadedCidsForCleanup.push(documentCid)
 
-        if (Math.random() > 0.15) {
-          successCount++
-        } else {
-          failureCount++
+          const metadata = {
+            studentName: row.studentName.trim(),
+            credentialName: row.credentialName.trim(),
+            issuerAddress: address,
+            issuerName,
+            issuedAt: new Date().toISOString(),
+            documentCid,
+          }
+
+          toast.loading('Uploading credential metadata...', {
+            id: `upload-meta-${i}`,
+          })
+          const metadataCid = await uploadJSONToIPFS(metadata)
+          uploadedCidsForCleanup.push(metadataCid)
+          toast.success('Metadata uploaded!', { id: `upload-meta-${i}` })
+
+          preparedRecipients.push(row.studentAddress as Address)
+          preparedCids.push(metadataCid)
+          setPreprocessSuccessCount((c) => c + 1)
+        } catch (err) {
+          setPreprocessFailureCount((c) => c + 1)
+          toast.error(`Failed to prepare credential for ${row.studentName}`, {
+            description:
+              err instanceof Error ? err.message : 'An unknown error occurred.',
+          })
         }
 
-        setBatchProgress(Math.round(((i + 1) / totalCredentials) * 100))
+        // Progress for preprocessing phase (0 - 70)
+        const prepProgress = Math.round(((i + 1) / total) * 70)
+        setBatchProgress(prepProgress)
       }
 
-      toast.success(`Batch processing complete!`, {
-        description: `${successCount} credentials issued successfully${failureCount > 0 ? `, ${failureCount} failed` : ''}`,
+      // Resolve the single upload toast based on whether any documents were uploaded
+      if (uploadedCidsForCleanup.length > 0) {
+        toast.success('Documents uploaded!', { id: 'upload-pdfs' })
+      } else {
+        toast.dismiss('upload-pdfs')
+      }
+
+      setUploadedCids(uploadedCidsForCleanup)
+
+      if (preparedRecipients.length === 0) {
+        toast.error('No credentials prepared for submission')
+        setIsBatchSubmitting(false)
+        return
+      }
+
+      // Single on-chain call for the prepared items
+      toast.loading('Please confirm the transaction in your wallet...', {
+        id: 'tx',
+      })
+      writeContract({
+        address: CREDENTIAL_REGISTRY_ADDRESS,
+        abi: CredentialRegistryABI,
+        functionName: 'batchIssueCredentials',
+        args: [preparedRecipients, preparedCids],
       })
 
-      setBatchCredentials([])
-      setCsvFile(null)
-      setCsvError('')
-      onOpenChange(false)
-      setBatchProgress(0)
-
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
-      }
-    } catch {
+      // Indicate chain phase in progress bar
+      setBatchProgress((prev) => Math.max(prev, 90))
+    } catch (outer) {
+      toast.dismiss('tx')
+      toast.dismiss('upload-pdfs')
+      await cleanupUploadedFiles(uploadedCidsForCleanup)
       toast.error('Batch processing failed', {
-        description: 'Please try again later',
+        description:
+          outer instanceof Error ? outer.message : 'Please try again later',
       })
-    } finally {
       setIsBatchSubmitting(false)
     }
   }
@@ -408,7 +585,6 @@ export function BatchIssueModal({
           <BatchCredentialsTable
             batchCredentials={batchCredentials}
             onUpdateCredential={updateBatchCredential}
-            onAddCredential={addNewBatchCredential}
             onRemoveCredential={removeBatchCredential}
             onClearAll={clearAllCredentials}
             isSubmitting={isBatchSubmitting}

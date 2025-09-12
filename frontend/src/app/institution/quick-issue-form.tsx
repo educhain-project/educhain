@@ -38,9 +38,14 @@ import { generateCredentialPdf } from '@/lib/pdf'
 interface QuickIssueFormProps {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
+  onIssuedSuccess?: () => void
 }
 
-export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
+export function QuickIssueForm({
+  isOpen,
+  onOpenChange,
+  onIssuedSuccess,
+}: QuickIssueFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [uploadedCids, setUploadedCids] = useState<string[]>([])
   const [formData, setFormData] = useState({
@@ -235,10 +240,11 @@ export function QuickIssueForm({ isOpen, onOpenChange }: QuickIssueFormProps) {
       setFormData({ studentName: '', studentAddress: '', credentialName: '' })
       setErrors({ studentName: '', studentAddress: '', credentialName: '' })
       setUploadedCids([])
+      onIssuedSuccess?.()
       onOpenChange(false)
       setIsSubmitting(false)
     }
-  }, [isConfirmed, onOpenChange])
+  }, [isConfirmed, onOpenChange, onIssuedSuccess])
 
   // Handle transaction error (incl. user rejection)
   useEffect(() => {

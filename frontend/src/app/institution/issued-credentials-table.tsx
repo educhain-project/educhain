@@ -29,10 +29,12 @@ import { IPFS_GATEWAY } from '@/constants'
 
 interface IssuedCredentialsTableProps {
   credentials: Credential[]
+  isLoading?: boolean
 }
 
 export function IssuedCredentialsTable({
   credentials,
+  isLoading,
 }: IssuedCredentialsTableProps) {
   const [credentialSearch, setCredentialSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
@@ -192,12 +194,55 @@ export function IssuedCredentialsTable({
                 value={credentialSearch}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 className="pl-10"
+                disabled={Boolean(isLoading)}
               />
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          {filteredCredentials.length > 0 ? (
+          {isLoading ? (
+            <>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student Name</TableHead>
+                    <TableHead>Credential Name</TableHead>
+                    <TableHead>Issue Date</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell colSpan={4} className="py-12">
+                      <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                        {/* Spinner */}
+                        <svg
+                          className="h-4 w-4 animate-spin"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                            fill="none"
+                          />
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                          />
+                        </svg>
+                        <span>Fetching issued credentials from chain...</span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </>
+          ) : filteredCredentials.length > 0 ? (
             <>
               <Table>
                 <TableHeader>
