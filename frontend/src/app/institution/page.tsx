@@ -30,7 +30,10 @@ export default function InstitutionPage() {
       </div>
 
       {/* Dashboard Overview */}
-      <DashboardOverview totalCredentialsIssued={totalCredentialsIssued} />
+      <DashboardOverview
+        totalCredentialsIssued={totalCredentialsIssued}
+        isLoading={isLoading}
+      />
 
       {/* Quick Actions */}
       <div className="space-y-4">
