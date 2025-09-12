@@ -17,11 +17,11 @@ import { ApprovedEmployersTable } from '@/app/admin/approved-employers-table'
 import { InstitutionDetailsModal } from '@/app/admin/institution-details-modal'
 import { useAccount, useReadContract } from 'wagmi'
 import {
-  useUserRole,
   useInstitutionMetadata,
   mapToPendingInstitution,
   mapToApprovedInstitution,
-} from '@/hooks'
+} from './use-institution-metadata'
+import { useUserRole } from '@/hooks'
 import { CredentialRegistryABI } from '@/constants/abi'
 import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 

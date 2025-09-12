@@ -5,7 +5,7 @@ import { DashboardOverview } from '@/app/institution/dashboard-overview'
 import { QuickIssueForm } from '@/app/institution/quick-issue-form'
 import { BatchIssueModal } from '@/app/institution/batch-issue-modal'
 import { IssuedCredentialsTable } from '@/app/institution/issued-credentials-table'
-import { useIssuedCredentials } from '@/hooks'
+import { useIssuedCredentials } from './use-issued-credentials'
 
 export default function InstitutionPage() {
   const [isQuickIssueOpen, setIsQuickIssueOpen] = useState(false)
