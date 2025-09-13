@@ -8,11 +8,25 @@ import StudentApplicationModal from './application-modal'
 import StudentDashboardOverview from './dashboard-overview'
 import CredentialsSection from './credentials-section'
 import ApplicationsSection from './applications-section'
+import { useAccount, useReadContract } from 'wagmi'
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
+import { CredentialRegistryABI } from '@/constants/abi'
+import { useStudentCredentials } from './use-issued-credentials'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Badge } from '@/components/ui/badge'
 
 export default function StudentPage() {
   // Mock student wallet address (in real app, this would come from wallet connection)
   const studentAddress = '0xstudent1234567890123456789012345678901234'
 
+  
+  const { address } = useAccount()
+  console.log('address', address)
+  
+  const { stats, credentials } = useStudentCredentials()
+
+  console.log("stuCreds", credentials)
+  console.log("stuStats", stats)
   // Application modal
   const [isApplicationOpen, setIsApplicationOpen] = useState(false)
 
@@ -48,14 +62,30 @@ export default function StudentPage() {
 
       {/* Dashboard Overview */}
       <div className="grid gap-4 md:grid-cols-1">
-        <StudentDashboardOverview totalCount={studentCredentials.length} />
+        <StudentDashboardOverview totalCount={stats.total} />
       </div>
 
-      {/* Credentials Table */}
-      <CredentialsSection credentials={studentCredentials} />
+      {/* Tabs for Credentials and Applications */}
+      <Tabs defaultValue="credentials" className="w-full">
+        <TabsList>
+          <TabsTrigger value="credentials" className="flex items-center gap-2">
+            Credentials
+            <Badge variant="default">{stats.total}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="applications" className="flex items-center gap-2">
+            Applications
+            <Badge variant="default">{studentApplications.length}</Badge>
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Submitted Applications Table */}
-      <ApplicationsSection applications={studentApplications} />
+        <TabsContent value="credentials" className="mt-4">
+          <CredentialsSection credentials={credentials} />
+        </TabsContent>
+
+        <TabsContent value="applications" className="mt-4">
+          <ApplicationsSection applications={studentApplications} />
+        </TabsContent>
+      </Tabs>
 
       <StudentApplicationModal
         isOpen={isApplicationOpen}
