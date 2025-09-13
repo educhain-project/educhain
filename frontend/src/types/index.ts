@@ -65,8 +65,8 @@ export interface Credential {
 export interface StudentApplication {
   id: string
   studentAddress: Address
-  employerId: string
-  employerName: string
+  employerAddress: Address
+  studentName: string
   dateSent: Date
   attachedCredentialIds: string[]
   attachedCredentialNames: string[]

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Card,
   CardContent,
@@ -19,10 +19,14 @@ import {
 import { Badge, badgeVariants } from '@/components/ui/badge'
 import type { VariantProps } from 'class-variance-authority'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { CalendarIcon, FileTextIcon } from 'lucide-react'
+import { CalendarIcon, FileTextIcon, Loader2 } from 'lucide-react'
 import type { Credential, StudentApplication } from '@/types'
 import EmployerApplicationDetailsModal from './application-details-modal'
 import { toast } from 'sonner'
+import { useWriteContract } from 'wagmi'
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
+import { CredentialRegistryABI } from '@/constants/abi'
+import { useEmployerApplications } from './use-employer-metadata'
 
 type BadgeVariant = VariantProps<typeof badgeVariants>['variant']
 
@@ -33,25 +37,135 @@ type Props = {
     updater: (prev: StudentApplication[]) => StudentApplication[]
   ) => void
 }
-
 export default function EmployerApplicationsSection({
-  applications,
   credentialsById,
-  onUpdateApplications,
 }: Props) {
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedApp, setSelectedApp] = useState<StudentApplication | null>(
-    null
-  )
-
-  // Local mutable copy so we can update statuses in-memory
-  const [appList, setAppList] = useState<StudentApplication[]>(applications)
-  useEffect(() => {
-    setAppList(applications)
-  }, [applications])
-
-  // Selection state for batch actions
+  const [selectedApp, setSelectedApp] = useState<StudentApplication | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({})
+
+  // Use the employer applications hook instead of direct contract calls
+  const {
+    pendingApplications: pendingApps,
+    completedApplications: verifiedApps,
+    refutedApplications: refutedApps,
+    refetch
+  } = useEmployerApplications()
+
+  // Smart contract hooks
+  const { writeContract } = useWriteContract()
+  
+  const processedApps = useMemo(() => {
+    return [...verifiedApps, ...refutedApps]
+  }, [verifiedApps, refutedApps])
+
+  // Verify credentials before approving application
+  const verifyCredentialsAndApprove = async (app: StudentApplication) => {
+    try {
+      setLoadingStates(prev => ({ ...prev, [app.id]: true }))
+
+      // Call verifyApplication which will verify credentials and approve/reject automatically
+      await writeContract({
+        address: CREDENTIAL_REGISTRY_ADDRESS,
+        abi: CredentialRegistryABI,
+        functionName: 'verifyApplication',
+        args: [app.id as `0x${string}`],
+      })
+      
+      toast.success('Application processed successfully')
+
+      // Refresh data
+      await refetch()
+      setSelectedIds(prev => {
+        const next = new Set(prev)
+        next.delete(app.id)
+        return next
+      })
+
+    } catch (error) {
+      console.error('Error processing application:', error)
+      toast.error('Failed to process application')
+    } finally {
+      setLoadingStates(prev => ({ ...prev, [app.id]: false }))
+    }
+  }
+
+  // Batch verify selected applications
+  const verifySelected = async () => {
+    const selectedApps = pendingApps.filter(app => selectedIds.has(app.id))
+    if (selectedApps.length === 0) {
+      toast.message('Select at least one pending application')
+      return
+    }
+
+    setLoadingStates(prev => {
+      const newState = { ...prev }
+      selectedApps.forEach(app => {
+        newState[app.id] = true
+      })
+      return newState
+    })
+
+    let processedCount = 0
+
+    try {
+      for (const app of selectedApps) {
+        try {
+          // Call verifyApplication for each selected app
+          await writeContract({
+            address: CREDENTIAL_REGISTRY_ADDRESS,
+            abi: CredentialRegistryABI,
+            functionName: 'verifyApplication',
+            args: [app.id as `0x${string}`],
+          })
+          processedCount++
+        } catch (error) {
+          console.error(`Error processing application ${app.id}:`, error)
+        }
+      }
+
+      toast.success(`Processed ${processedCount} applications`)
+
+      // Refresh data and clear selections
+      await refetch()
+      setSelectedIds(new Set())
+
+    } catch (error) {
+      console.error('Error in batch verification:', error)
+      toast.error('Batch verification failed')
+    } finally {
+      setLoadingStates({})
+    }
+  }
+
+  // Manually reject application
+  const rejectApplication = async (appId: string) => {
+    try {
+      setLoadingStates(prev => ({ ...prev, [appId]: true }))
+      
+      await writeContract({
+        address: CREDENTIAL_REGISTRY_ADDRESS,
+        abi: CredentialRegistryABI,
+        functionName: 'rejectApplication',
+        args: [appId as `0x${string}`],
+      })
+
+      toast.success('Application rejected')
+      await refetch()
+      setSelectedIds(prev => {
+        const next = new Set(prev)
+        next.delete(appId)
+        return next
+      })
+
+    } catch (error) {
+      console.error('Error rejecting application:', error)
+      toast.error('Failed to reject application')
+    } finally {
+      setLoadingStates(prev => ({ ...prev, [appId]: false }))
+    }
+  }
 
   const formatDate = (date: Date) => {
     try {
@@ -64,16 +178,6 @@ export default function EmployerApplicationsSection({
       return String(date)
     }
   }
-
-  const pendingApps = useMemo(
-    () => appList.filter((a) => a.status === 'pending'),
-    [appList]
-  )
-  const processedApps = useMemo(
-    () =>
-      appList.filter((a) => a.status === 'verified' || a.status === 'refuted'),
-    [appList]
-  )
 
   const statusBadgeVariant = (
     status: StudentApplication['status']
@@ -121,92 +225,10 @@ export default function EmployerApplicationsSection({
     })
   }
 
-  const verifyApplication = (id: string) => {
-    const app = appList.find((a) => a.id === id)
-    if (!app) return
-
-    // Mock simulation: deterministically decide verified/refuted based on id hash
-    const score = Array.from(app.id).reduce(
-      (sum, ch) => sum + ch.charCodeAt(0),
-      0
-    )
-    const newStatus: StudentApplication['status'] =
-      score % 3 === 0 ? 'refuted' : 'verified'
-
-    if (onUpdateApplications) {
-      onUpdateApplications((prev) =>
-        prev.map((a) => (a.id === id ? { ...a, status: newStatus } : a))
-      )
-    } else {
-      setAppList((prev) =>
-        prev.map((a) => (a.id === id ? { ...a, status: newStatus } : a))
-      )
-    }
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      next.delete(id)
-      return next
-    })
-
-    if (newStatus === 'verified') {
-      toast.success('Application verified')
-    } else {
-      toast.error('Application refuted')
-    }
-  }
-
-  const verifySelected = () => {
-    const selectedPending = pendingApps.filter((a) => selectedIds.has(a.id))
-    const ids = selectedPending.map((a) => a.id)
-    if (ids.length === 0) {
-      toast.message('Select at least one pending application')
-      return
-    }
-
-    let verifiedCount = 0
-    let refutedCount = 0
-    const statusById = new Map<string, StudentApplication['status']>()
-    for (const app of selectedPending) {
-      // Mock simulation: deterministically decide verified/refuted based on id hash
-      const score = Array.from(app.id).reduce(
-        (sum, ch) => sum + ch.charCodeAt(0),
-        0
-      )
-      const newStatus: StudentApplication['status'] =
-        score % 3 === 0 ? 'refuted' : 'verified'
-      statusById.set(app.id, newStatus)
-      if (newStatus === 'verified') verifiedCount++
-      else if (newStatus === 'refuted') refutedCount++
-    }
-
-    if (onUpdateApplications) {
-      onUpdateApplications((prev) =>
-        prev.map((a) =>
-          statusById.has(a.id) ? { ...a, status: statusById.get(a.id)! } : a
-        )
-      )
-    } else {
-      setAppList((prev) =>
-        prev.map((a) =>
-          statusById.has(a.id) ? { ...a, status: statusById.get(a.id)! } : a
-        )
-      )
-    }
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      ids.forEach((id) => next.delete(id))
-      return next
-    })
-
-    toast.success(
-      `Verification complete — Verified ${verifiedCount}, Refuted ${refutedCount}`
-    )
-  }
-
   const getApplicantName = (app: StudentApplication) => {
     const firstCredId = app.attachedCredentialIds[0]
     const cred = firstCredId ? credentialsById[firstCredId] : undefined
-    return cred?.studentName || '—'
+    return cred?.studentName || app.resumeFileName || '—'
   }
 
   const renderTable = (rows: StudentApplication[], isPending: boolean) => {
@@ -285,13 +307,33 @@ export default function EmployerApplicationsSection({
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
                   {isPending && (
-                    <Button
-                      size="sm"
-                      onClick={() => verifyApplication(app.id)}
-                      title="Verify application"
-                    >
-                      Verify
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        onClick={() => verifyCredentialsAndApprove(app)}
+                        disabled={loadingStates[app.id]}
+                        title="Verify credentials and approve application"
+                      >
+                        {loadingStates[app.id] ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          'Approve'
+                        )}
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => rejectApplication(app.id)}
+                        disabled={loadingStates[app.id]}
+                        title="Reject application"
+                      >
+                        {loadingStates[app.id] ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          'Reject'
+                        )}
+                      </Button>
+                    </>
                   )}
                   <Button
                     variant="outline"
@@ -322,8 +364,7 @@ export default function EmployerApplicationsSection({
       <Card>
         <CardHeader>
           <CardDescription>
-            View job applications, inspect attached credentials, and access the
-            applicant’s resume
+            View job applications, inspect attached credentials, and access the applicants resume
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -348,9 +389,12 @@ export default function EmployerApplicationsSection({
                   <Button
                     size="sm"
                     onClick={verifySelected}
-                    disabled={selectedPendingCount === 0}
+                    disabled={selectedPendingCount === 0 || Object.values(loadingStates).some(Boolean)}
                     title="Verify selected applications"
                   >
+                    {Object.values(loadingStates).some(Boolean) ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : null}
                     Verify Selected
                   </Button>
                 </div>
