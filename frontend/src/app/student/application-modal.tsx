@@ -22,6 +22,7 @@ import { mockEmployers } from '@/mock'
 import type { Credential } from '@/types'
 import { toast } from 'sonner'
 import { UploadIcon } from 'lucide-react'
+import { IPFS_GATEWAY } from '@/constants'
 
 type Props = {
   isOpen: boolean
@@ -134,6 +135,30 @@ export default function StudentApplicationModal({
     }
   }
 
+  let employerName = 'Unknown Employer'
+
+  const  handleEmployerAddressChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const id = e.target.value
+    setEmployerId(id)
+    validateEmployer(id)
+
+    // try getting employer name from IPFS
+    if (id) {
+      try {
+        const res = await fetch(`${IPFS_GATEWAY}${id}`);
+        if (res.ok) {
+          const meta = await res.json()
+          if (meta?.institutionName && typeof meta.institutionName === 'string') {
+            employerName = meta.institutionName
+          }
+        }
+      } catch {
+        // handle error
+        employerName = 'Unknown Employer'
+      }
+    }
+  }
+
   const resetForm = () => {
     setEmployerId('')
     setResumeFile(null)
@@ -143,23 +168,17 @@ export default function StudentApplicationModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isFormValid()) return
+
+    if (!isFormValid()) {
+      toast.error('Form is invalid or wallet not connected/authorized')
+      return
+    }
 
     setIsSubmitting(true)
+    
     try {
-      // simulate network
-      await new Promise((r) => setTimeout(r, 1500))
-
-      if (Math.random() > 0.15) {
-        const employerName = selectedEmployer?.name ?? 'Employer'
-        toast.success('Application submitted', {
-          description: `Sent to ${employerName} with ${selectedCredentialIds.size} credential(s)`,
-        })
-        resetForm()
-        onOpenChange(false)
-      } else {
-        toast.error('Failed to submit application. Please try again.')
-      }
+      let employer
+    
     } catch {
       toast.error('An error occurred while submitting application')
     } finally {
@@ -208,25 +227,21 @@ export default function StudentApplicationModal({
 
           {/* Employer */}
           <div className="space-y-2">
-            <Label htmlFor="employer">Employer</Label>
-            <Select
+            <Label htmlFor="employer">Employer Address</Label>
+            <Input
+              id="employer"
+              placeholder="Fill in employer address"
               value={employerId}
-              onValueChange={(v) => {
-                setEmployerId(v)
-                validateEmployer(v)
-              }}
-            >
-              <SelectTrigger id="employer" className="w-full">
-                <SelectValue placeholder="Select employer" />
-              </SelectTrigger>
-              <SelectContent>
-                {employers.map((emp) => (
-                  <SelectItem key={emp.id} value={emp.id}>
-                    {emp.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              onChange={handleEmployerAddressChange}
+              disabled={isSubmitting}
+            />
+
+            {/* Display employer name */}
+            {employerId && (
+              <p className="text-sm text-muted-foreground">
+                {employerName}
+              </p>
+            )}
             {errors.employerId && (
               <p className="text-sm text-red-600">{errors.employerId}</p>
             )}
