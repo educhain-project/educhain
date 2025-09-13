@@ -8,7 +8,7 @@ import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 
 // Enum mapping from the smart contract
 const roleMap: { [key: number]: UserRole } = {
-  0: 'guest',
+  0: 'student',
   1: 'institution',
   2: 'admin',
   3: 'pending',
@@ -36,7 +36,7 @@ export function useUserRole() {
       contractRole === undefined ||
       contractRole === null
     ) {
-      return 'guest'
+      return 'student'
     }
 
     const roleNumber =
@@ -46,7 +46,7 @@ export function useUserRole() {
           ? contractRole
           : Number.NaN
 
-    const mapped = roleMap[roleNumber] || 'guest'
+    const mapped = roleMap[roleNumber] || 'student'
 
     return mapped
   }, [address, isConnected, contractRole, isLoadingRole])
