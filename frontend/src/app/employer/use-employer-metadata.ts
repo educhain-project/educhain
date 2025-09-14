@@ -76,7 +76,7 @@ export const mapToPendingApplication = (
     attachedCredentialNames: credsMeta.map(c => c.attachedCredentialNames).flat(),
     resumeFileName: resumeMeta.resumeFileName,
     resumeUrl: resumeMeta.resumeUrl,
-    status: app.applicationStatus === 0 ? 'pending' : 'refuted',
+    status: 'pending', // Always pending since this is from getPendingApplications
   }
 }
 

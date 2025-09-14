@@ -668,9 +668,9 @@ export const CredentialRegistryABI = [
     {
       "inputs": [
         {
-          "internalType": "bytes32",
-          "name": "appId",
-          "type": "bytes32"
+          "internalType": "address",
+          "name": "studentAddress",
+          "type": "address"
         }
       ],
       "name": "rejectApplication",
@@ -840,9 +840,9 @@ export const CredentialRegistryABI = [
     {
       "inputs": [
         {
-          "internalType": "bytes32",
-          "name": "appId",
-          "type": "bytes32"
+          "internalType": "address",
+          "name": "applicant",
+          "type": "address"
         }
       ],
       "name": "verifyApplication",

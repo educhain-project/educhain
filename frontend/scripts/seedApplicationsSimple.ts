@@ -258,36 +258,36 @@ async function seedApplicationsSimple() {
     // Step 5: Process some applications to create test data
     console.log('⚡ Step 5: Processing applications...')
     
-    // Verify first application
-    if (applicationIds.length > 0) {
+    // Verify first application (using student address)
+    if (applications.length > 0) {
       try {
         const verifyTx = await employerClient.writeContract({
           address: CREDENTIAL_REGISTRY_ADDRESS,
           abi: CredentialRegistryABI,
           functionName: 'verifyApplication',
-          args: [applicationIds[0]],
+          args: [applications[0].student.address], // Use student address instead of application ID
           account: employerAccount,
         })
         await publicClient.waitForTransactionReceipt({ hash: verifyTx })
-        console.log('✅ Verified application 1')
+        console.log(`✅ Verified application from ${applications[0].name}`)
         await new Promise(resolve => setTimeout(resolve, 1000))
       } catch (error) {
         console.log('Failed to verify application 1:', error)
       }
     }
     
-    // Reject second application
-    if (applicationIds.length > 1) {
+    // Reject second application (using student address)  
+    if (applications.length > 1) {
       try {
         const rejectTx = await employerClient.writeContract({
           address: CREDENTIAL_REGISTRY_ADDRESS,
           abi: CredentialRegistryABI,
           functionName: 'rejectApplication',
-          args: [applicationIds[1]],
+          args: [applications[1].student.address], // Use student address instead of application ID
           account: employerAccount,
         })
         await publicClient.waitForTransactionReceipt({ hash: rejectTx })
-        console.log('✅ Rejected application 2')
+        console.log(`✅ Rejected application from ${applications[1].name}`)
         await new Promise(resolve => setTimeout(resolve, 1000))
       } catch (error) {
         console.log('Failed to reject application 2:', error)
@@ -298,10 +298,10 @@ async function seedApplicationsSimple() {
     console.log('\n🎉 Simplified seeding completed!')
     console.log(`📊 Summary:`)
     console.log(`   - Employer: ${employerAccount.address}`)
-    console.log(`   - Applications submitted: ${applicationIds.length}`)
-    console.log(`   - Applications verified: ${applicationIds.length > 0 ? 1 : 0}`)
-    console.log(`   - Applications rejected: ${applicationIds.length > 1 ? 1 : 0}`)
-    console.log(`   - Applications pending: ${Math.max(0, applicationIds.length - 2)}`)
+    console.log(`   - Applications submitted: ${applications.length}`)
+    console.log(`   - Applications verified: ${applications.length > 0 ? 1 : 0}`)
+    console.log(`   - Applications rejected: ${applications.length > 1 ? 1 : 0}`)
+    console.log(`   - Applications pending: ${Math.max(0, applications.length - 2)}`)
     
     console.log('\n📋 Test with employer address: ' + employerAccount.address)
     console.log('📋 Import this private key in MetaMask: ' + EMPLOYER_PRIVATE_KEY)
