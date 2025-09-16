@@ -50,7 +50,6 @@ export function useUserRole() {
 
     return mapped
   }, [address, isConnected, contractRole, isLoadingRole])
-
   const isAdmin = userRole === 'admin'
   const isInstitution = userRole === 'institution'
   const isStudent = userRole === 'student'
