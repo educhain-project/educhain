@@ -18,7 +18,7 @@ const roleMap: { [key: number]: UserRole } = {
 export function useUserRole() {
   const { address, isConnected } = useAccount()
 
-  const { data: contractRole, isLoading: isLoadingRole } = useReadContract({
+  const { data: contractRole, isLoading: isLoadingRole, isError } = useReadContract({
     address: CREDENTIAL_REGISTRY_ADDRESS,
     abi: CredentialRegistryABI,
     functionName: 'getRole',
@@ -32,7 +32,7 @@ export function useUserRole() {
     if (
       !isConnected ||
       !address ||
-      isLoadingRole ||
+      (isLoadingRole && !isError) ||
       contractRole === undefined ||
       contractRole === null
     ) {
@@ -50,7 +50,7 @@ export function useUserRole() {
     const mapped = roleMap[roleNumber] || 'student'
 
     return mapped
-  }, [address, isConnected, contractRole, isLoadingRole])
+  }, [address, isConnected, contractRole, isLoadingRole, isError])
   const isAdmin = userRole === 'admin'
   const isInstitution = userRole === 'institution'
   const isStudent = userRole === 'student'
@@ -86,6 +86,7 @@ export function useUserRole() {
     isConnected,
     address,
     isLoadingRole,
+    isError,
     dashboardRoute,
   }
 }
