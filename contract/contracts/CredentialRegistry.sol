@@ -27,6 +27,7 @@ contract CredentialRegistry {
         address applicant;
         string name;
         address employer;
+        string cId;
         bytes32[] creds; // list of credential hashes
         ApplicationStatus status;
         uint256 appliedAt;
@@ -269,17 +270,18 @@ contract CredentialRegistry {
         emit RoleAssigned(msg.sender, Role.Employer);
     }
 
-    function submitApplication(address employer, string calldata name, bytes32[] calldata credIds) external {
+    function submitApplication(address employer, string calldata name, bytes32[] calldata credIds, string calldata cId) external {
         require(users[employer].role == Role.Employer, "Target must be a verified Employer");
         require(bytes(name).length > 0, "Name cannot be empty");
 
-        bytes32 appId = keccak256(abi.encodePacked(msg.sender, employer, credIds, block.timestamp));
+        bytes32 appId = keccak256(abi.encodePacked(msg.sender, employer, credIds, cId, block.timestamp));
 
         Application memory newApp = Application({
             appId: appId,
             applicant: msg.sender,
             name: name,
             employer: employer,
+            cId: cId,
             creds: credIds,
             status: ApplicationStatus.Pending,
             appliedAt: block.timestamp
@@ -322,5 +324,15 @@ contract CredentialRegistry {
         studentApp.status = ApplicationStatus.Verified;
 
         emit ApplicationStatusUpdate(applicant, msg.sender, appId, ApplicationStatus.Verified);
+    }
+
+    function getEmployerInfo(address employerAddress) external view returns (string memory) {
+        require(users[employerAddress].role == Role.Employer, "The address is not a Employer");
+
+        return users[employerAddress].cid;
+    }
+
+    function getStudentApplications() external view returns (Application[] memory) {
+        return studentApplications[msg.sender];
     }
 }
