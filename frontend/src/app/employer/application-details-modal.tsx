@@ -52,7 +52,7 @@ export default function EmployerApplicationDetailsModal({
 
   const statusBadgeVariant: BadgeVariant =
     application?.status === 'verified'
-      ? 'secondary'
+      ? 'success'
       : application?.status === 'refuted'
         ? 'destructive'
         : 'outline'
@@ -63,12 +63,6 @@ export default function EmployerApplicationDetailsModal({
     return `${addr.slice(0, 6)}...${addr.slice(-4)}`
   }
 
-  const applicantName = useMemo(() => {
-    if (attachedCredentials && attachedCredentials.length > 0) {
-      return attachedCredentials[0]?.studentName
-    }
-    return undefined
-  }, [attachedCredentials])
 
   const handleViewResume = () => {
     if (!application) return
@@ -213,7 +207,7 @@ export default function EmployerApplicationDetailsModal({
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground">Applicant</p>
                 <div className="flex flex-col">
-                  <span className="font-medium">{applicantName ?? '—'}</span>
+                  <span className="font-medium">{application.studentName ?? '—'}</span>
                   <span className="text-xs text-muted-foreground">
                     {truncateAddress(application.studentAddress)}
                   </span>

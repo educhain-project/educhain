@@ -1,13 +1,23 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useUserRole } from '@/hooks/use-user-role'
-import { mockEmployers, mockStudentApplications, mockCredentials } from '@/mock'
+import { mockEmployers, mockCredentials } from '@/mock'
 import EmployerDashboardOverview from './dashboard-overview'
 import EmployerApplicationsSection from './applications-section'
+import { useEmployerApplications } from './use-employer-metadata'
+import type { Credential } from '@/types'
 
 export default function EmployerPage() {
   const { address, isConnected } = useUserRole()
+  
+  // Get employer data from blockchain hook
+  const {
+    stats,
+    isLoading,
+    error,
+    refetch
+  } = useEmployerApplications()
 
   const employer = useMemo(() => {
     if (!isConnected || !address) return null
@@ -17,35 +27,31 @@ export default function EmployerPage() {
     return match ?? mockEmployers[0]
   }, [isConnected, address])
 
-  const employerId = employer?.id
-
-  const initialApplications = useMemo(() => {
-    if (!employerId) return []
-    return mockStudentApplications
-      .filter((app) => app.employerId === employerId)
-      .sort(
-        (a, b) =>
-          new Date(b.dateSent).getTime() - new Date(a.dateSent).getTime()
-      )
-  }, [employerId])
-
-  const [applications, setApplications] = useState(initialApplications)
-  useEffect(() => {
-    setApplications(initialApplications)
-  }, [initialApplications])
-
-  const totalApplications = applications.length
-  const pendingCount = applications.filter((a) => a.status === 'pending').length
-  const processedCount = totalApplications - pendingCount
-
+  // Create credentials lookup for applications section
   const credentialsById = useMemo(() => {
-    return mockCredentials.reduce<
-      Record<string, (typeof mockCredentials)[number]>
-    >((acc, cred) => {
-      acc[cred.id] = cred
-      return acc
-    }, {})
+    const map: Record<string, Credential> = {}
+    for (const cred of mockCredentials) {
+      map[cred.id] = cred
+    }
+    return map
   }, [])
+
+  if (error) {
+    return (
+      <div className="container mx-auto py-6">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-red-600 mb-4">Error Loading Applications</h1>
+          <p className="text-muted-foreground mb-4">{error}</p>
+          <button 
+            onClick={() => refetch()}
+            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -56,22 +62,32 @@ export default function EmployerPage() {
             ? `Manage and review applications sent to ${employer.name}`
             : 'Connect your wallet to view applications sent to your company'}
         </p>
+        {isLoading && (
+          <p className="text-sm text-blue-600 mt-2">Loading applications...</p>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-1">
         <EmployerDashboardOverview
-          totalApplications={totalApplications}
-          pendingCount={pendingCount}
-          processedCount={processedCount}
+          totalApplications={stats.total}
+          pendingCount={stats.pending}
+          processedCount={stats.completed + stats.refuted}
         />
       </div>
 
       <EmployerApplicationsSection
-        applications={applications}
         credentialsById={credentialsById}
-        onUpdateApplications={(updater) =>
-          setApplications((prev) => updater(prev))
-        }
+        onViewDetails={() => {
+          // View details is handled internally by the component modal
+        }}
+        onApproveRequest={() => {
+          // Refresh data after approval
+          refetch()
+        }}
+        onRejectRequest={() => {
+          // Refresh data after rejection
+          refetch()
+        }}
       />
     </div>
   )

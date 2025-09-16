@@ -78,7 +78,6 @@ export default function ApplicationsSection({
       newWindow.document.write(`
         <html>
           <head>
-            <title>Resume - ${application.employerName}</title>
             <style>
               body { margin: 0; padding: 0; }
               iframe { width: 100vw; height: 100vh; border: none; }
@@ -199,9 +198,6 @@ export default function ApplicationsSection({
               <TableBody>
                 {filteredApplications.map((app) => (
                   <TableRow key={app.id}>
-                    <TableCell className="font-medium">
-                      {app.employerName}
-                    </TableCell>
                     <TableCell>
                       <div className="flex items-center text-sm text-gray-600">
                         <CalendarIcon className="h-4 w-4 mr-2" />
