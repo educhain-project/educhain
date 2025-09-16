@@ -8,7 +8,7 @@ import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 
 // Enum mapping from the smart contract
 const roleMap: { [key: number]: UserRole } = {
-  0: 'guest',
+  0: 'student',
   1: 'institution',
   2: 'admin',
   3: 'pending',
@@ -18,7 +18,7 @@ const roleMap: { [key: number]: UserRole } = {
 export function useUserRole() {
   const { address, isConnected } = useAccount()
 
-  const { data: contractRole, isLoading: isLoadingRole } = useReadContract({
+  const { data: contractRole, isLoading: isLoadingRole, isError } = useReadContract({
     address: CREDENTIAL_REGISTRY_ADDRESS,
     abi: CredentialRegistryABI,
     functionName: 'getRole',
@@ -32,11 +32,11 @@ export function useUserRole() {
     if (
       !isConnected ||
       !address ||
-      isLoadingRole ||
+      (isLoadingRole && !isError) ||
       contractRole === undefined ||
       contractRole === null
     ) {
-      return 'guest'
+      return 'student'
     }
 
     const roleNumber =
@@ -44,12 +44,13 @@ export function useUserRole() {
         ? Number(contractRole)
         : typeof contractRole === 'number'
           ? contractRole
-          : Number.NaN
+          : 0 
+          // Default to 'student' if unexpected type
 
-    const mapped = roleMap[roleNumber] || 'guest'
+    const mapped = roleMap[roleNumber] || 'student'
 
     return mapped
-  }, [address, isConnected, contractRole, isLoadingRole])
+  }, [address, isConnected, contractRole, isLoadingRole, isError])
   const isAdmin = userRole === 'admin'
   const isInstitution = userRole === 'institution'
   const isStudent = userRole === 'student'
@@ -85,6 +86,7 @@ export function useUserRole() {
     isConnected,
     address,
     isLoadingRole,
+    isError,
     dashboardRoute,
   }
 }

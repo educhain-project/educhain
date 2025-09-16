@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useRef, useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -11,109 +11,170 @@ import {
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { mockEmployers } from '@/mock'
-import type { Credential } from '@/types'
 import { toast } from 'sonner'
 import { UploadIcon } from 'lucide-react'
+import { uploadFileToIPFS, unpinFileFromIPFS } from '@/app/api/ipfs' // Assuming this is available for resume upload
+import type { Credential } from '@/types'
+import { useEmployerInfo } from './use-employer-info'
+import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
+import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
+import { CredentialRegistryABI } from '@/constants/abi'
+import { Address } from 'viem'
 
 type Props = {
   isOpen: boolean
   onOpenChange: (open: boolean) => void
   studentCredentials: Credential[]
+  onSubmittedSuccess?: () => void
 }
 
 export default function StudentApplicationModal({
   isOpen,
   onOpenChange,
   studentCredentials,
+  onSubmittedSuccess,
 }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [employerId, setEmployerId] = useState('')
-  const [resumeFile, setResumeFile] = useState<File | null>(null)
+  const [uploadedCids, setUploadedCids] = useState<string[]>([])
+  const [formData, setFormData] = useState({
+    applicantName: '',
+    employerAddress: '',
+    resumeFile: null as File | null,
+  })
+  const {
+    writeContract,
+    data: hash,
+    error: writeError,
+    reset: resetWrite,
+  } = useWriteContract()
+  const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
   const [selectedCredentialIds, setSelectedCredentialIds] = useState<
     Set<string>
   >(new Set())
+  const [errors, setErrors] = useState({
+    applicantName: '',
+    employerAddress: '',
+    resumeFile: '',
+    credentials: '',
+  })
   const [isDragOver, setIsDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [applicantName, setApplicantName] = useState('')
 
-  const [errors, setErrors] = useState<{
-    employerId?: string
-    resumeFile?: string
-    credentials?: string
-  }>({})
-
-  const employers = mockEmployers
-
-  const selectedEmployer = useMemo(
-    () => employers.find((e) => e.id === employerId),
-    [employerId, employers]
-  )
-
-  const validateEmployer = (id: string) => {
+  // Validate individual fields (similar to quick-issue-form.tsx)
+  const validateField = (
+    field: string,
+    value: string | File | null | Set<string>
+  ) => {
     let error = ''
-    if (!id) error = 'Employer is required'
-    setErrors((prev) => ({ ...prev, employerId: error }))
-    return !error
-  }
 
-  const validateResume = (file: File | null) => {
-    let error = ''
-    if (!file) {
-      error = 'Resume (PDF) is required'
-    } else if (
-      file.type !== 'application/pdf' &&
-      !file.name.toLowerCase().endsWith('.pdf')
-    ) {
-      error = 'Only PDF files are allowed'
-    } else if (file.size > 10 * 1024 * 1024) {
-      // 10MB size guard
-      error = 'File size must be less than 10MB'
+    switch (field) {
+      case 'applicantName':
+        if (!value || (typeof value === 'string' && !value.trim())) {
+          error = 'Applicant name is required'
+        } else if (typeof value === 'string' && value.trim().length < 2) {
+          error = 'Applicant name must be at least 2 characters'
+        }
+        break
+      case 'employerAddress':
+        if (!value || (typeof value === 'string' && !value.trim())) {
+          error = 'Employer address is required'
+        } else if (typeof value === 'string' && !value.startsWith('0x')) {
+          error = 'Address must start with 0x'
+        } else if (typeof value === 'string' && value.length !== 42) {
+          error = 'Address must be exactly 42 characters'
+        } else if (
+          typeof value === 'string' &&
+          !/^0x[a-fA-F0-9]{40}$/.test(value)
+        ) {
+          error = 'Address must contain only valid hexadecimal characters'
+        }
+        break
+      case 'resumeFile':
+        if (!value || !(value instanceof File)) {
+          error = 'Resume (PDF) is required'
+        } else if (
+          value.type !== 'application/pdf' &&
+          !value.name.toLowerCase().endsWith('.pdf')
+        ) {
+          error = 'Only PDF files are allowed'
+        } else if (value.size > 10 * 1024 * 1024) {
+          error = 'File size must be less than 10MB'
+        }
+        break
+      case 'credentials':
+        if (value instanceof Set && value.size === 0) {
+          error = 'Select at least one credential'
+        }
+        break
     }
-    setErrors((prev) => ({ ...prev, resumeFile: error }))
-    return !error
+
+    setErrors((prev) => ({
+      ...prev,
+      [field]: error,
+    }))
+
+    return error === ''
   }
 
-  const validateCredentials = (ids: Set<string>) => {
-    let error = ''
-    if (ids.size === 0) error = 'Select at least one credential'
-    setErrors((prev) => ({ ...prev, credentials: error }))
-    return !error
+  // Handle input changes and validate (similar to quick-issue-form.tsx)
+  const handleInputChange = (field: string, value: string | File | null) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+    }))
+    validateField(field, value)
   }
 
-  const isFormValid = () => {
-    const okEmployer = validateEmployer(employerId)
-    const okResume = validateResume(resumeFile)
-    const okCreds = validateCredentials(selectedCredentialIds)
-    return okEmployer && okResume && okCreds
-  }
-
+  // Handle credential selection
   const handleToggleCredential = (id: string) => {
     setSelectedCredentialIds((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
-      // live-validate
-      validateCredentials(next)
+      validateField('credentials', next)
       return next
     })
   }
 
-  // deprecated in favor of handleFileInputChange
+  // Use the hook to fetch employer info
+  const {
+    employerInfo,
+    isLoading: isLoadingEmployer,
+    error: employerError,
+  } = useEmployerInfo(
+    formData.employerAddress &&
+      /^0x[a-fA-F0-9]{40}$/.test(formData.employerAddress)
+      ? (formData.employerAddress as Address)
+      : undefined
+  )
 
-  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null
-    setResumeFile(file)
-    validateResume(file)
+  const cleanupUploadedFiles = async (cids: string[]) => {
+    for (const cid of cids) {
+      try {
+        await unpinFileFromIPFS(cid)
+      } catch {}
+    }
+    setUploadedCids([])
   }
 
+  // Check overall form validity (similar to quick-issue-form.tsx)
+  const isFormValid = () => {
+    const hasErrors = Object.values(errors).some((error) => error !== '')
+    const hasEmptyFields =
+      !formData.applicantName.trim() ||
+      !formData.employerAddress.trim() ||
+      !formData.resumeFile ||
+      selectedCredentialIds.size === 0
+    return !hasErrors && !hasEmptyFields
+  }
+
+  // Handle file input change
+  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null
+    handleInputChange('resumeFile', file)
+  }
+
+  // Drag/drop handlers
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
     setIsDragOver(true)
@@ -129,44 +190,123 @@ export default function StudentApplicationModal({
     setIsDragOver(false)
     const file = e.dataTransfer.files[0]
     if (file) {
-      setResumeFile(file)
-      validateResume(file)
+      handleInputChange('resumeFile', file)
     }
   }
 
+  // Reset form (similar to quick-issue-form.tsx)
   const resetForm = () => {
-    setEmployerId('')
-    setResumeFile(null)
+    setFormData({ applicantName: '', employerAddress: '', resumeFile: null })
     setSelectedCredentialIds(new Set())
-    setErrors({})
+    setErrors({
+      applicantName: '',
+      employerAddress: '',
+      resumeFile: '',
+      credentials: '',
+    })
+    setUploadedCids([])
   }
 
+  // Handle form submission (async, with toast, similar to quick-issue-form.tsx)
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!isFormValid()) return
+
+    if (!isFormValid()) {
+      toast.error('Form is invalid')
+      return
+    }
 
     setIsSubmitting(true)
-    try {
-      // simulate network
-      await new Promise((r) => setTimeout(r, 1500))
+    const uploadedCidsForCleanup: string[] = []
 
-      if (Math.random() > 0.15) {
-        const employerName = selectedEmployer?.name ?? 'Employer'
-        toast.success('Application submitted', {
-          description: `Sent to ${employerName} with ${selectedCredentialIds.size} credential(s)`,
-        })
-        resetForm()
-        onOpenChange(false)
-      } else {
-        toast.error('Failed to submit application. Please try again.')
-      }
-    } catch {
-      toast.error('An error occurred while submitting application')
+    try {
+      // Placeholder: Upload resume to IPFS (adjust as needed)
+      toast.loading('Uploading resume...', { id: 'upload-resume' })
+      const resumeCid = await uploadFileToIPFS(formData.resumeFile!)
+      uploadedCidsForCleanup.push(resumeCid)
+      setUploadedCids((prev) => [...prev, resumeCid])
+
+      toast.success('Resume uploaded!', { id: 'upload-resume' })
+
+      // Placeholder: Submit application (e.g., to a contract or API)
+      toast.loading('Submitting application...', { id: 'submit-app' })
+
+      toast.loading('Please confirm the transaction in your wallet...', {
+        id: 'tx',
+      })
+
+      writeContract({
+        address: CREDENTIAL_REGISTRY_ADDRESS,
+        abi: CredentialRegistryABI,
+        functionName: 'submitApplication',
+        args: [
+          formData.employerAddress as Address,
+          formData.applicantName,
+          Array.from(selectedCredentialIds) as Address[],
+          resumeCid,
+        ],
+      })
+
+      toast.success('Application submitted successfully!', { id: 'submit-app' })
+
+      resetForm()
+      onOpenChange(false)
+    } catch (err) {
+      toast.dismiss('upload-resume')
+      toast.dismiss('submit-app')
+      await cleanupUploadedFiles(uploadedCidsForCleanup)
+      toast.error('Submission failed', {
+        description:
+          err instanceof Error ? err.message : 'An unknown error occurred.',
+      })
     } finally {
       setIsSubmitting(false)
     }
   }
 
+  // When confirmed, notify and reset/close
+  useEffect(() => {
+    if (isConfirmed) {
+      toast.success('Submit application successfully!', { id: 'tx' })
+      resetForm()
+      setSelectedCredentialIds(new Set())
+      onSubmittedSuccess?.()
+      onOpenChange(false)
+      setIsSubmitting(false)
+    }
+  }, [isConfirmed, onOpenChange, onSubmittedSuccess])
+
+  // Handle transaction error (incl. user rejection)
+  useEffect(() => {
+    if (writeError) {
+
+      const msg = writeError.message?.toLowerCase?.() || ''
+      const isUserRejection =
+        msg.includes('user rejected') ||
+        msg.includes('user rejected the request')
+      toast.error(
+        isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed',
+        {
+          description: isUserRejection
+            ? 'You cancelled the transaction in your wallet.'
+            : writeError.message,
+          id: 'tx',
+        }
+      )
+
+      if (isUserRejection && uploadedCids.length > 0) {
+        toast.loading('Cleaning up uploaded files...', { id: 'cleanup' })
+        cleanupUploadedFiles(uploadedCids).then(() => {
+          toast.success('Files cleaned up successfully', { id: 'cleanup' })
+        })
+      }
+
+      setIsSubmitting(false)
+      resetWrite()
+    }
+  }, [writeError])
+
+  // Format date helper
   const formatDate = (date: Date) => {
     try {
       return new Intl.DateTimeFormat('en-US', {
@@ -180,10 +320,7 @@ export default function StudentApplicationModal({
   }
 
   return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(open) => !isSubmitting && onOpenChange(open)}
-    >
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle>Submit Application to Employer</DialogTitle>
@@ -192,47 +329,62 @@ export default function StudentApplicationModal({
             credentials to include.
           </DialogDescription>
         </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {/* Name */}
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Applicant Name */}
           <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="applicantName">Applicant Name</Label>
             <Input
-              id="name"
+              id="applicantName"
               placeholder="Your full name"
-              value={applicantName}
-              onChange={(e) => setApplicantName(e.target.value)}
+              value={formData.applicantName}
+              onChange={(e) =>
+                handleInputChange('applicantName', e.target.value)
+              }
               disabled={isSubmitting}
+              className={
+                errors.applicantName
+                  ? 'border-red-500 focus-visible:ring-red-500'
+                  : ''
+              }
             />
-          </div>
-
-          {/* Employer */}
-          <div className="space-y-2">
-            <Label htmlFor="employer">Employer</Label>
-            <Select
-              value={employerId}
-              onValueChange={(v) => {
-                setEmployerId(v)
-                validateEmployer(v)
-              }}
-            >
-              <SelectTrigger id="employer" className="w-full">
-                <SelectValue placeholder="Select employer" />
-              </SelectTrigger>
-              <SelectContent>
-                {employers.map((emp) => (
-                  <SelectItem key={emp.id} value={emp.id}>
-                    {emp.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.employerId && (
-              <p className="text-sm text-red-600">{errors.employerId}</p>
+            {errors.applicantName && (
+              <p className="text-sm text-red-600">{errors.applicantName}</p>
             )}
           </div>
 
-          {/* Resume */}
+          {/* Employer Address */}
+          <div className="space-y-2">
+            <Label htmlFor="employerAddress">Employer Address</Label>
+            <Input
+              id="employerAddress"
+              placeholder="0x..."
+              value={formData.employerAddress}
+              onChange={(e) =>
+                handleInputChange('employerAddress', e.target.value)
+              }
+              disabled={isSubmitting}
+              className={
+                errors.employerAddress
+                  ? 'border-red-500 focus-visible:ring-red-500'
+                  : ''
+              }
+            />
+            {formData.employerAddress && (
+              <p className="text-sm text-muted-foreground">
+                {isLoadingEmployer
+                  ? 'Loading employer info...'
+                  : employerInfo?.name || 'Unknown Employer'}
+              </p>
+            )}
+            {employerError && (
+              <p className="text-sm text-red-600">{employerError}</p>
+            )}
+            {errors.employerAddress && (
+              <p className="text-sm text-red-600">{errors.employerAddress}</p>
+            )}
+          </div>
+
+          {/* Resume Upload */}
           <div className="space-y-2">
             <Label htmlFor="resume">Resume/CV (PDF)</Label>
             <div
@@ -241,7 +393,7 @@ export default function StudentApplicationModal({
                   ? 'border-red-300 bg-red-50'
                   : isDragOver
                     ? 'border-blue-400 bg-blue-50'
-                    : resumeFile
+                    : formData.resumeFile
                       ? 'border-green-300 bg-green-50'
                       : 'border-gray-300'
               }`}
@@ -258,23 +410,21 @@ export default function StudentApplicationModal({
                 disabled={isSubmitting}
                 className="hidden"
               />
-
-              {resumeFile ? (
+              {formData.resumeFile ? (
                 <div className="space-y-2">
                   <UploadIcon className="mx-auto h-8 w-8 text-green-500" />
                   <p className="text-sm font-medium text-green-700">
-                    {resumeFile.name}
+                    {formData.resumeFile.name}
                   </p>
                   <p className="text-xs text-gray-500">
-                    {Math.ceil(resumeFile.size / 1024)} KB
+                    {Math.ceil(formData.resumeFile.size / 1024)} KB
                   </p>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      setResumeFile(null)
-                      setErrors((prev) => ({ ...prev, resumeFile: '' }))
+                      handleInputChange('resumeFile', null)
                       if (fileInputRef.current) fileInputRef.current.value = ''
                     }}
                     disabled={isSubmitting}
@@ -347,25 +497,21 @@ export default function StudentApplicationModal({
             )}
           </div>
 
-          <div className="flex gap-2 pt-2">
+          {/* Buttons */}
+          <div className="flex gap-2 pt-4">
             <Button
               type="button"
               variant="outline"
-              className="flex-1"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
+              className="flex-1"
             >
               Cancel
             </Button>
             <Button
               type="submit"
+              disabled={isSubmitting || !isFormValid()}
               className="flex-1"
-              disabled={
-                isSubmitting ||
-                !employerId ||
-                !resumeFile ||
-                selectedCredentialIds.size === 0
-              }
             >
               {isSubmitting ? 'Submitting...' : 'Submit Application'}
             </Button>

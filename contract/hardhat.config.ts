@@ -2,7 +2,7 @@ import type { HardhatUserConfig } from "hardhat/config";
 
 import hardhatToolboxViemPlugin from "@nomicfoundation/hardhat-toolbox-viem";
 import { configVariable } from "hardhat/config";
-
+import "dotenv/config";
 
 const config: HardhatUserConfig = {
   plugins: [hardhatToolboxViemPlugin],
@@ -32,7 +32,9 @@ const config: HardhatUserConfig = {
     localhost: {
       type: "http",
       url: "http://127.0.0.1:8545",
-      accounts: [configVariable("LOCAL_PRIVATE_KEY")],
+      // If LOCAL_PRIVATE_KEY is provided, you can uncomment below to force accounts.
+      // Leaving accounts undefined allows Hardhat node's default 20 accounts to be used.
+      // accounts: process.env.LOCAL_PRIVATE_KEY ? [process.env.LOCAL_PRIVATE_KEY] : undefined,
     },
     hardhatMainnet: {
       type: "edr-simulated",

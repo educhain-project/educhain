@@ -73,6 +73,7 @@ export interface StudentApplication {
   attachedCredentialNames: string[]
   resumeFileName: string
   resumeUrl?: string
+  employerName: string
   status: 'pending' | 'verified' | 'refuted'
 }
 

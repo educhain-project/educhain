@@ -4,7 +4,6 @@
     "test:sol": "hardhat test sol",
     "test": "hardhat test",
     "compile": "hardhat compile"
-
   },
   "name": "contract",
   "version": "1.0.0",
@@ -17,5 +16,8 @@
     "hardhat": "^3.0.2",
     "typescript": "~5.8.0",
     "viem": "^2.36.0"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.2"
   }
 }

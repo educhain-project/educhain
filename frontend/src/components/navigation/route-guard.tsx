@@ -63,7 +63,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
 
       // Restrict role-specific users from accessing public routes
       if (isConnected && roleSpecificUsers.includes(userRole)) {
-        if (publicRoutes.includes(pathname)) {
+        if (pathname === '/') {
           if (pathname !== dashboardRoute) {
             router.replace(dashboardRoute)
           }
