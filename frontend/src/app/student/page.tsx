@@ -14,36 +14,24 @@ import { CredentialRegistryABI } from '@/constants/abi'
 import { useStudentCredentials } from './use-issued-credentials'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Badge } from '@/components/ui/badge'
+import { useSubmittedApplications } from './use-submitted-applications'
 
 export default function StudentPage() {
-  // Mock student wallet address (in real app, this would come from wallet connection)
-  const studentAddress = '0xstudent1234567890123456789012345678901234'
+  const {
+    stats,
+    credentials,
+    isLoading: isLoadingCredentials,
+    error: credentialsError,
+  } = useStudentCredentials()
+  const {
+    applications,
+    isLoading: isLoadingApplications,
+    error: applicationsError,
+    refetch: refetchApplications,
+  } = useSubmittedApplications()
 
-  
-  const { address } = useAccount()
-  console.log('address', address)
-  
-  const { stats, credentials } = useStudentCredentials()
-
-  console.log("stuCreds", credentials)
-  console.log("stuStats", stats)
   // Application modal
   const [isApplicationOpen, setIsApplicationOpen] = useState(false)
-
-  // Filter credentials for this student
-  const studentCredentials = mockCredentials
-    .filter((credential) => credential.studentAddress === studentAddress)
-    .sort(
-      (a, b) =>
-        new Date(b.issueDate).getTime() - new Date(a.issueDate).getTime()
-    )
-
-  // Filter applications for this student
-  const studentApplications = mockStudentApplications
-    .filter((app) => app.studentAddress === studentAddress)
-    .sort(
-      (a, b) => new Date(b.dateSent).getTime() - new Date(a.dateSent).getTime()
-    )
 
   return (
     <div className="container mx-auto py-6 space-y-6">
@@ -74,23 +62,32 @@ export default function StudentPage() {
           </TabsTrigger>
           <TabsTrigger value="applications" className="flex items-center gap-2">
             Applications
-            <Badge variant="default">{studentApplications.length}</Badge>
+            <Badge variant="default">{applications.length}</Badge>
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="credentials" className="mt-4">
-          <CredentialsSection credentials={credentials} />
+          <CredentialsSection
+            credentials={credentials}
+            isLoading={isLoadingCredentials}
+            error={credentialsError}
+          />
         </TabsContent>
 
         <TabsContent value="applications" className="mt-4">
-          <ApplicationsSection applications={studentApplications} />
+          <ApplicationsSection
+            applications={applications}
+            isLoading={isLoadingApplications}
+            error={applicationsError}
+          />
         </TabsContent>
       </Tabs>
 
       <StudentApplicationModal
         isOpen={isApplicationOpen}
         onOpenChange={setIsApplicationOpen}
-        studentCredentials={studentCredentials}
+        studentCredentials={credentials}
+        onSubmittedSuccess={() => refetchApplications()}
       />
     </div>
   )
