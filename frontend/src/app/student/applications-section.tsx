@@ -198,6 +198,9 @@ export default function ApplicationsSection({
               <TableBody>
                 {filteredApplications.map((app) => (
                   <TableRow key={app.id}>
+                    <TableCell className="font-medium">
+                      {app.employerName}
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center text-sm text-gray-600">
                         <CalendarIcon className="h-4 w-4 mr-2" />

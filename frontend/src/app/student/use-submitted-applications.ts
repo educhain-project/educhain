@@ -62,9 +62,11 @@ export function useSubmittedApplications(): UseSubmittedApplicationsResult {
     },
   })
 
-  const rawApplications: readonly OnChainApplication[] = Array.isArray(appsData)
-    ? (appsData as readonly OnChainApplication[])
-    : []
+  const rawApplications = useMemo(() => {
+    return Array.isArray(appsData)
+      ? (appsData as readonly OnChainApplication[])
+      : []
+  }, [appsData])
 
   // 2) Fetch metadata and enrich applications
   useEffect(() => {
@@ -129,12 +131,16 @@ export function useSubmittedApplications(): UseSubmittedApplicationsResult {
             return {
               id: app.appId,
               studentAddress: app.applicant,
+              employerAddress: app.employer,
+              studentName: app.name,
+              cid: app.cId,
               employerId: app.employer,
               employerName,
               dateSent: appliedAt,
               attachedCredentialIds: [...app.creds],
               attachedCredentialNames,
               resumeUrl,
+              resumeFileName: app.cId || 'resume.pdf',
               status,
             } as StudentApplication
           })
