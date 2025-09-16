@@ -83,40 +83,40 @@ async function main() {
     : [];
   
   
-  // // institution submit applications
-  // const registerInstitution1Tx =
-	// 	await credentialRegistry.write.submitInstitutionForVerification(
-	// 		[institutionCids[0]],
-	// 		{ account: institution1.account }
-	// 	);
+  // institution submit applications
+  const registerInstitution1Tx =
+		await credentialRegistry.write.submitInstitutionForVerification(
+			[institutionCids[0]],
+			{ account: institution1.account }
+		);
   
-  // const registerInstitution2Tx =
-	// 	await credentialRegistry.write.submitInstitutionForVerification(
-	// 		[institutionCids[1]],
-	// 		{ account: institution2.account }
-  //   );
+  const registerInstitution2Tx =
+		await credentialRegistry.write.submitInstitutionForVerification(
+			[institutionCids[1]],
+			{ account: institution2.account }
+    );
   
-  // await publicClient.waitForTransactionReceipt({ hash: registerInstitution1Tx });
-  // await publicClient.waitForTransactionReceipt({ hash: registerInstitution2Tx });
+  await publicClient.waitForTransactionReceipt({ hash: registerInstitution1Tx });
+  await publicClient.waitForTransactionReceipt({ hash: registerInstitution2Tx });
 
-  // console.log('Registered institutions:', institution1.account.address, institution2.account.address);
+  console.log('Registered institutions:', institution1.account.address, institution2.account.address);
 
-  // // Approve institutions
-  // const approveInstitution1Tx =
-	// 	await credentialRegistry.write.approveInstitution(
-	// 		[institution1.account!.address],
-	// 		{ account: admin.account}
-  //   );
+  // Approve institutions
+  const approveInstitution1Tx =
+		await credentialRegistry.write.approveInstitution(
+			[institution1.account!.address],
+			{ account: admin.account}
+    );
   
-  // const approveInstitution2Tx =
-  //   await credentialRegistry.write.approveInstitution(
-  //     [institution2.account!.address],
-  //     { account: admin.account }
-  //   );
-  // await publicClient.waitForTransactionReceipt({ hash: approveInstitution1Tx });
-  // await publicClient.waitForTransactionReceipt({ hash: approveInstitution2Tx });
+  const approveInstitution2Tx =
+    await credentialRegistry.write.approveInstitution(
+      [institution2.account!.address],
+      { account: admin.account }
+    );
+  await publicClient.waitForTransactionReceipt({ hash: approveInstitution1Tx });
+  await publicClient.waitForTransactionReceipt({ hash: approveInstitution2Tx });
 
-  // console.log('Approved institutions:', institution1.account.address, institution2.account.address);
+  console.log('Approved institutions:', institution1.account.address, institution2.account.address);
 
   
   for (const addr of studentAddresses) {
