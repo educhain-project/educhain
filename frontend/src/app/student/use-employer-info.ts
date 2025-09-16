@@ -101,7 +101,7 @@ export function useEmployerInfo(
     return () => {
       cancelled = true
     }
-  }, [cidData, employerAddress, IPFS_GATEWAY])
+  }, [cidData, employerAddress])
 
   return {
     employerInfo,

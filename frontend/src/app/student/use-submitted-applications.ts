@@ -1,6 +1,6 @@
 'use client'
 
-import { useAccount, useReadContract, useReadContracts, useConfig } from 'wagmi'
+import { useAccount, useReadContract, useConfig } from 'wagmi'
 import { readContract } from 'wagmi/actions'
 import { useEffect, useMemo, useState } from 'react'
 import type { Address } from 'viem'
@@ -8,7 +8,6 @@ import type { Address } from 'viem'
 import { CredentialRegistryABI } from '@/constants/abi'
 import { CREDENTIAL_REGISTRY_ADDRESS, IPFS_GATEWAY } from '@/constants'
 import { StudentApplication } from '@/types'
-import { useEmployerInfo } from './use-employer-info'
 import { useStudentCredentials } from './use-issued-credentials'
 
 type ApplicationStatus = 0 | 1 | 2 // 0=Pending, 1=Verified, 2=Refuted
@@ -84,9 +83,7 @@ export function useSubmittedApplications(): UseSubmittedApplicationsResult {
         const enrichedApps = await Promise.all(
           rawApplications.map(async (app) => {
             let employerName = truncateAddress(app.employer)
-            let resumeUrl: string | undefined
             try {
-              
               const employerCid = (await readContract(config, {
                 address: CREDENTIAL_REGISTRY_ADDRESS,
                 abi: CredentialRegistryABI,
@@ -126,7 +123,7 @@ export function useSubmittedApplications(): UseSubmittedApplicationsResult {
                   ? 'verified'
                   : 'refuted'
 
-            resumeUrl = app.cId ? `${IPFS_GATEWAY}${app.cId}` : undefined
+            const resumeUrl = app.cId ? `${IPFS_GATEWAY}${app.cId}` : undefined
 
             return {
               id: app.appId,
@@ -167,7 +164,7 @@ export function useSubmittedApplications(): UseSubmittedApplicationsResult {
     return () => {
       cancelled = true
     }
-  }, [rawApplications, credentials])
+  }, [rawApplications, credentials, config])
 
   const isLoading = isLoadingApps || isLoadingMeta
   const combinedError = appsError
