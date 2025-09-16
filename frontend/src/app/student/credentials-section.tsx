@@ -30,9 +30,15 @@ import { IPFS_GATEWAY } from '@/constants'
 
 type Props = {
   credentials: Credential[]
+  isLoading: boolean
+  error: string | null
 }
 
-export default function CredentialsSection({ credentials }: Props) {
+export default function CredentialsSection({
+  credentials,
+  isLoading,
+  error,
+}: Props) {
   const [credentialSearch, setCredentialSearch] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 10
@@ -67,22 +73,22 @@ export default function CredentialsSection({ credentials }: Props) {
   }
 
   // Resolve a usable document URL for a credential, preferring embedded documentUrl,
-    // then falling back to fetching metadata JSON via its ipfsHash (metadata CID).
-    const resolveDocumentUrl = async (
-      credential: Credential
-    ): Promise<string | null> => {
-      if (credential.documentUrl) return credential.documentUrl
-      if (!credential.ipfsHash) return null
-      try {
-        const res = await fetch(`${IPFS_GATEWAY}${credential.ipfsHash}`)
-        if (!res.ok) return null
-        const meta = (await res.json()) as { documentCid?: string }
-        if (meta?.documentCid) return `${IPFS_GATEWAY}${meta.documentCid}`
-      } catch {
-        // fallthrough
-      }
-      return null
+  // then falling back to fetching metadata JSON via its ipfsHash (metadata CID).
+  const resolveDocumentUrl = async (
+    credential: Credential
+  ): Promise<string | null> => {
+    if (credential.documentUrl) return credential.documentUrl
+    if (!credential.ipfsHash) return null
+    try {
+      const res = await fetch(`${IPFS_GATEWAY}${credential.ipfsHash}`)
+      if (!res.ok) return null
+      const meta = (await res.json()) as { documentCid?: string }
+      if (meta?.documentCid) return `${IPFS_GATEWAY}${meta.documentCid}`
+    } catch {
+      // fallthrough
     }
+    return null
+  }
 
   const handleViewCredential = async (credential: Credential) => {
     const url = await resolveDocumentUrl(credential)
@@ -117,9 +123,8 @@ export default function CredentialsSection({ credentials }: Props) {
       .trim()
       .replace(/\s+/g, '_')
       .replace(/[^a-zA-Z0-9_\-\.]/g, '')
-      .slice(0, 80);
-  
-  
+      .slice(0, 80)
+
   const handleDownloadCredential = async (credential: Credential) => {
     try {
       const url = await resolveDocumentUrl(credential)
@@ -178,7 +183,26 @@ export default function CredentialsSection({ credentials }: Props) {
           </div>
         </CardHeader>
         <CardContent>
-          {filteredCredentials.length > 0 ? (
+          {isLoading ? (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto"></div>
+              <p className="mt-2 text-sm text-gray-500">
+                Loading credentials...
+              </p>
+            </div>
+          ) : error ? (
+            <div className="text-center py-12">
+              <p className="text-sm text-red-600">{error}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.location.reload()}
+                className="mt-2"
+              >
+                Retry
+              </Button>
+            </div>
+          ) : filteredCredentials.length > 0 ? (
             <>
               <Table>
                 <TableHeader>
