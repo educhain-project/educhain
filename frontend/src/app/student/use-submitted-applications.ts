@@ -2,7 +2,7 @@
 
 import { useAccount, useReadContract, useReadContracts, useConfig } from 'wagmi'
 import { readContract } from 'wagmi/actions'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Address } from 'viem'
 
 import { CredentialRegistryABI } from '@/constants/abi'
