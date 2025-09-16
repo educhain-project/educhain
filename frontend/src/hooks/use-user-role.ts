@@ -44,7 +44,8 @@ export function useUserRole() {
         ? Number(contractRole)
         : typeof contractRole === 'number'
           ? contractRole
-          : Number.NaN
+          : 0 
+          // Default to 'student' if unexpected type
 
     const mapped = roleMap[roleNumber] || 'student'
 
