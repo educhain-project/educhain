@@ -144,7 +144,7 @@ export default function StudentApplicationModal({
   } = useEmployerInfo(
     formData.employerAddress &&
       /^0x[a-fA-F0-9]{40}$/.test(formData.employerAddress)
-      ? (formData.employerAddress as `0x${string}`)
+      ? (formData.employerAddress as Address)
       : undefined
   )
 
@@ -242,7 +242,7 @@ export default function StudentApplicationModal({
         args: [
           formData.employerAddress as Address,
           formData.applicantName,
-          Array.from(selectedCredentialIds) as `0x${string}`[],
+          Array.from(selectedCredentialIds) as Address[],
           resumeCid,
         ],
       })

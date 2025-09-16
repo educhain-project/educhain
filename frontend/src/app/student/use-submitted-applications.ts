@@ -13,12 +13,12 @@ import { useStudentCredentials } from './use-issued-credentials'
 type ApplicationStatus = 0 | 1 | 2 // 0=Pending, 1=Verified, 2=Refuted
 
 type OnChainApplication = {
-  appId: `0x${string}`
+  appId: Address
   applicant: Address
   name: string
   employer: Address
   cId: string
-  creds: readonly `0x${string}`[]
+  creds: readonly Address[]
   status: ApplicationStatus
   appliedAt: bigint
 }
