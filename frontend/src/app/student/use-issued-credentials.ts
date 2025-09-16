@@ -101,7 +101,6 @@ export function useStudentCredentials(): UseStudentCredentialsResult {
             const entry = credsData?.[i] as { result?: OnChainCredential } | undefined
             const oc = entry?.result
 
-            console.log('oc', oc)
             if (!oc) {
               return placeholderCredential(hash)
             }
