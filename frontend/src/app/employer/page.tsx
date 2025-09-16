@@ -6,15 +6,13 @@ import { mockEmployers, mockCredentials } from '@/mock'
 import EmployerDashboardOverview from './dashboard-overview'
 import EmployerApplicationsSection from './applications-section'
 import { useEmployerApplications } from './use-employer-metadata'
+import type { Credential } from '@/types'
 
 export default function EmployerPage() {
   const { address, isConnected } = useUserRole()
   
   // Get employer data from blockchain hook
   const {
-    pendingApplications,
-    completedApplications,
-    refutedApplications,
     stats,
     isLoading,
     error,
@@ -29,19 +27,13 @@ export default function EmployerPage() {
     return match ?? mockEmployers[0]
   }, [isConnected, address])
 
-  // Combine all applications for the applications section
-  const allApplications = useMemo(() => {
-    return [...pendingApplications, ...completedApplications, ...refutedApplications]
-      .sort((a, b) => b.dateSent.getTime() - a.dateSent.getTime())
-  }, [pendingApplications, completedApplications, refutedApplications])
-
+  // Create credentials lookup for applications section
   const credentialsById = useMemo(() => {
-    return mockCredentials.reduce<
-      Record<string, (typeof mockCredentials)[number]>
-    >((acc, cred) => {
-      acc[cred.id] = cred
-      return acc
-    }, {})
+    const map: Record<string, Credential> = {}
+    for (const cred of mockCredentials) {
+      map[cred.id] = cred
+    }
+    return map
   }, [])
 
   if (error) {
@@ -84,10 +76,16 @@ export default function EmployerPage() {
       </div>
 
       <EmployerApplicationsSection
-        applications={allApplications}
         credentialsById={credentialsById}
-        onUpdateApplications={() => {
-          // After updating applications, refetch from blockchain
+        onViewDetails={() => {
+          // View details is handled internally by the component modal
+        }}
+        onApproveRequest={() => {
+          // Refresh data after approval
+          refetch()
+        }}
+        onRejectRequest={() => {
+          // Refresh data after rejection
           refetch()
         }}
       />

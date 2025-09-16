@@ -260,6 +260,11 @@ export const CredentialRegistryABI = [
           "type": "address"
         },
         {
+          "internalType": "string",
+          "name": "cid",
+          "type": "string"
+        },
+        {
           "internalType": "enum CredentialRegistry.ApplicationStatus",
           "name": "status",
           "type": "uint8"
@@ -389,6 +394,11 @@ export const CredentialRegistryABI = [
               "type": "address"
             },
             {
+              "internalType": "string",
+              "name": "cid",
+              "type": "string"
+            },
+            {
               "internalType": "bytes32[]",
               "name": "creds",
               "type": "bytes32[]"
@@ -467,6 +477,11 @@ export const CredentialRegistryABI = [
               "internalType": "address",
               "name": "employer",
               "type": "address"
+            },
+            {
+              "internalType": "string",
+              "name": "cid",
+              "type": "string"
             },
             {
               "internalType": "bytes32[]",
@@ -549,6 +564,11 @@ export const CredentialRegistryABI = [
               "internalType": "address",
               "name": "employer",
               "type": "address"
+            },
+            {
+              "internalType": "string",
+              "name": "cid",
+              "type": "string"
             },
             {
               "internalType": "bytes32[]",
@@ -740,6 +760,11 @@ export const CredentialRegistryABI = [
           "type": "address"
         },
         {
+          "internalType": "string",
+          "name": "cid",
+          "type": "string"
+        },
+        {
           "internalType": "enum CredentialRegistry.ApplicationStatus",
           "name": "status",
           "type": "uint8"
@@ -787,6 +812,11 @@ export const CredentialRegistryABI = [
         {
           "internalType": "string",
           "name": "name",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "cid",
           "type": "string"
         },
         {
@@ -869,4 +899,4 @@ export const CredentialRegistryABI = [
       "stateMutability": "view",
       "type": "function"
     }
-  ] as const
+  ]as const

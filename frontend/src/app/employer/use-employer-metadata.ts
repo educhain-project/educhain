@@ -8,18 +8,20 @@ import { toast } from "sonner"
 import type { Address } from 'viem'
 
 type OnChainApplication = {
-    appId: string // cid of resume
+    appId: string 
     applicant: Address
     name: string // name of student
     employer: Address
+    cid:string,// cid of resume
     creds: string[] // Array of credential CIDs
-    applicationStatus: number // 0 = pending, 1 = accepted, 2 = rejected
+    applicationStatus?: number // 0 = pending, 1 = accepted, 2 = rejected
+    status?: number // Alternative field name for applicationStatus in some returns
     appliedAt: bigint // Timestamp
 }
 
 type CredentialMetadata = {
   attachedCredentialNames: string[]
-  documentCid?: string
+
 }
 
 type ResumeMetadata = { 
@@ -42,25 +44,45 @@ export interface UseEmployerApplicationsResult {
   refetch: () => Promise<void>
 }
 
-export const mapToCompleteOrRefutedApplication = (
+export const mapToVerifiedApplication = (
   app: OnChainApplication, 
   resumeMeta: ResumeMetadata, 
-  credsMeta: CredentialMetadata[]): 
-  StudentApplication => {
+  credsMeta: CredentialMetadata[]
+): StudentApplication => {
   return {
     id: app.appId,
     studentAddress: app.applicant,
     studentName: app.name,
     employerAddress: app.employer,
+    cid: app.cid,
     dateSent: new Date(Number(app.appliedAt) * 1000),
     attachedCredentialIds: app.creds,
     attachedCredentialNames: credsMeta.map(c => c.attachedCredentialNames).flat(),
     resumeFileName: resumeMeta.resumeFileName,
     resumeUrl: resumeMeta.resumeUrl,
-    status: app.applicationStatus === 1 ? 'verified' : 'refuted',
+    status: 'verified',
   }
 }
 
+export const mapToRefutedApplication = (
+  app: OnChainApplication, 
+  resumeMeta: ResumeMetadata, 
+  credsMeta: CredentialMetadata[]
+): StudentApplication => {
+  return {
+    id: app.appId,
+    studentAddress: app.applicant,
+    studentName: app.name,
+    employerAddress: app.employer,
+    cid: app.cid,
+    dateSent: new Date(Number(app.appliedAt) * 1000),
+    attachedCredentialIds: app.creds,
+    attachedCredentialNames: credsMeta.map(c => c.attachedCredentialNames).flat(),
+    resumeFileName: resumeMeta.resumeFileName,
+    resumeUrl: resumeMeta.resumeUrl,
+    status: 'refuted',
+  }
+}
 export const mapToPendingApplication = (
   app: OnChainApplication, 
   resumeMeta: ResumeMetadata, 
@@ -68,6 +90,7 @@ export const mapToPendingApplication = (
   StudentApplication => {
   return {
     id: app.appId,
+    cid:app.cid,
     studentAddress: app.applicant,
     studentName: app.name,
     employerAddress: app.employer,
@@ -173,10 +196,10 @@ export function useEmployerApplications(): UseEmployerApplicationsResult {
         ): Promise<StudentApplication[]> => {
           return Promise.all(
             apps.map(async (app) => {
-              // Create resume metadata - use appId as documentCid for IPFS
+              // Create resume metadata - use appId as cid for IPFS
               const resumeMeta: ResumeMetadata = {
                 resumeFileName: `${app.name}.pdf`,
-                resumeUrl: `${IPFS_GATEWAY}${app.appId}` // Using appId as documentCid
+                resumeUrl: `${IPFS_GATEWAY}${app.cid}` 
               }
 
               // Create credential metadata (placeholder for now)
@@ -184,14 +207,19 @@ export function useEmployerApplications(): UseEmployerApplicationsResult {
                 attachedCredentialNames: [`Credential ${credId.slice(0, 6)}...`],
                 documentCid: credId
               }))
-
-              // Use appropriate mapping function
+              
+              
+              // Use appropriate mapping function based on application category and status
               if (isPending) {
-                return mapToPendingApplication(app, resumeMeta, credsMeta)
+                return mapToPendingApplication(app, resumeMeta, credsMeta);
+              } else if (app.status === 1 || app.applicationStatus === 1) {
+                return mapToVerifiedApplication(app, resumeMeta, credsMeta);
               } else {
-                return mapToCompleteOrRefutedApplication(app, resumeMeta, credsMeta)
+                return mapToRefutedApplication(app, resumeMeta, credsMeta);
               }
+      
             })
+            
           )
         }
 

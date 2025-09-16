@@ -64,6 +64,7 @@ export interface Credential {
 }
 export interface StudentApplication {
   id: string
+  cid:string,
   studentAddress: Address
   employerAddress: Address
   studentName: string

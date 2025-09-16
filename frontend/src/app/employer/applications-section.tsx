@@ -19,7 +19,7 @@ import {
 import { Badge, badgeVariants } from '@/components/ui/badge'
 import type { VariantProps } from 'class-variance-authority'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { CalendarIcon, FileTextIcon, Loader2 } from 'lucide-react'
+import { CheckIcon, XIcon, EyeIcon, ExternalLinkIcon, CalendarIcon } from 'lucide-react'
 import type { Credential, StudentApplication } from '@/types'
 import EmployerApplicationDetailsModal from './application-details-modal'
 import { toast } from 'sonner'
@@ -33,7 +33,7 @@ type PendingTxState = {
   appId: string
   action: PendingAction
 } | null
-interface PendingRequestsTableProps {
+interface PendingApplicationTableProps {
   filteredRequests: StudentApplication[]
   onViewDetails: (request: StudentApplication) => void
   onApproveRequest: (requestId: string) => void
@@ -44,29 +44,24 @@ type BadgeVariant = VariantProps<typeof badgeVariants>['variant']
 
 
 export default function EmployerApplicationsSection({
- filteredRequests, // Reserved for future filtering functionality
-  onViewDetails, // Reserved for parent component communication
-  onApproveRequest, // Reserved for parent component communication
-  onRejectRequest, // Reserved for parent component communication
+  onViewDetails,
+  onApproveRequest,
+  onRejectRequest,
   credentialsById,
-}: PendingRequestsTableProps) {
-    // Track processed requests to optimistically update UI (remove the row after success)
-  const [processedIds, setProcessedIds] = useState<Set<string>>(new Set()) // Reserved for optimistic updates
-    const { writeContract, data: hash, error, reset } = useWriteContract()
-      const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
+}: Omit<PendingApplicationTableProps, 'filteredRequests'>) {
+  const { writeContract, data: hash, error, reset } = useWriteContract()
+  const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [selectedApp, setSelectedApp] = useState<StudentApplication | null>(null)
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({})
-    // Track the currently pending tx (one at a time)
-    const [pendingTx, setPendingTx] = useState<PendingTxState>(null)
+  // Track the currently pending tx (one at a time)
+  const [pendingTx, setPendingTx] = useState<PendingTxState>(null)
 
   // Use the employer applications hook instead of direct contract calls
   const {
     pendingApplications: pendingApps,
     completedApplications: verifiedApps,
     refutedApplications: refutedApps,
-    refetch
+    refetch,
   } = useEmployerApplications()
 
 // Handle confirmation
@@ -82,19 +77,21 @@ export default function EmployerApplicationsSection({
       { id: toastId }
     )
 
-    // Optimistic UI: remove the processed row
-    setProcessedIds((prev) => {
-      const next = new Set(prev)
-      next.add(appId)
-      return next
-    })
+    // Refresh data from blockchain instead of optimistic updates
+    refetch().catch(e => {
+      console.error('Failed to refresh applications after transaction', e);
+    });
 
-    // Refetch data to update the UI
-    refetch()
+    // Notify parent (e.g., to refetch)
+    if (action === 'approve') {
+      onApproveRequest(appId)
+    } else {
+      onRejectRequest(appId)
+    }
 
     setPendingTx(null)
     reset()
-  }, [isConfirmed, pendingTx, refetch, reset])
+  }, [isConfirmed, pendingTx, onApproveRequest, onRejectRequest, reset, refetch])
 
   // Handle transaction error (including user rejection)
   useEffect(() => {
@@ -121,99 +118,41 @@ export default function EmployerApplicationsSection({
     return [...verifiedApps, ...refutedApps]
   }, [verifiedApps, refutedApps])
 
-  // Verify credentials before approving application
-  const verifyCredentialsAndApprove = async (app: StudentApplication) => {
+  const handleApproveClick = (app: StudentApplication) => {
+    if (pendingTx) return // prevent multiple simultaneous tx
+    const toastId = `tx-approve-${app.id}`
+    toast.loading('Please confirm the approval in your wallet...', { id: toastId })
+    setPendingTx({ appId: app.id, action: 'approve' })
     try {
-      if (pendingTx) return // prevent multiple simultaneous tx
-      const toastId = `tx-approve-${app.id}`
-      toast.loading('Please confirm the approval in your wallet...', { id: toastId })
-      setPendingTx({ appId: app.id, action: 'approve' })
-      
-      // Call verifyApplication which will verify credentials and approve/reject automatically
-      await writeContract({
+      writeContract({
         address: CREDENTIAL_REGISTRY_ADDRESS,
         abi: CredentialRegistryABI,
         functionName: 'verifyApplication',
         args: [app.studentAddress],
       })
-
-    } catch (error) {
-      console.error('Error processing application:', error)
-      toast.error('Failed to process application')
-      setPendingTx(null)
-      reset()
-    } finally {
-      setLoadingStates(prev => ({ ...prev, [app.id]: false }))
-    }
-  }
-
-  // Batch verify selected applications
-  const verifySelected = async () => {
-    if (pendingTx || selectedPendingCount === 0) return // prevent multiple simultaneous tx
-    
-    try {
-      setLoadingStates({})
-      const selectedApps = pendingApps.filter(app => selectedIds.has(app.id))
-      let processedCount = 0
-
-      for (const app of selectedApps) {
-        try {
-          const toastId = `tx-verify-batch-${app.id}`
-          toast.loading(`Processing ${app.resumeFileName || 'application'}...`, { id: toastId })
-          setPendingTx({ appId: app.id, action: 'approve' })
-          
-          await writeContract({
-            address: CREDENTIAL_REGISTRY_ADDRESS,
-            abi: CredentialRegistryABI,
-            functionName: 'verifyApplication',
-            args: [app.studentAddress],
-          })
-          
-          processedCount++
-          toast.success(`Processed ${app.resumeFileName || 'application'}`, { id: toastId })
-        } catch (error) {
-          console.error(`Error processing application ${app.id}:`, error)
-          toast.error(`Failed to process ${app.resumeFileName || 'application'}`)
-        }
-      }
-
-      toast.success(`Processed ${processedCount} applications`)
-      
-      // Refresh data and clear selections
-      await refetch()
-      setSelectedIds(new Set())
-
-    } catch (error) {
-      console.error('Error in batch verification:', error)
-      toast.error('Batch verification failed')
-    } finally {
-      setLoadingStates({})
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Unknown error'
+      toast.error('Approval failed', { id: toastId, description: message })
       setPendingTx(null)
     }
   }
 
-  // Manually reject application
-  const rejectApplication = async (app: StudentApplication) => {
+  const handleRejectClick = (app: StudentApplication) => {
+    if (pendingTx) return // prevent multiple simultaneous tx
+    const toastId = `tx-reject-${app.id}`
+    toast.loading('Please confirm the rejection in your wallet...', { id: toastId })
+    setPendingTx({ appId: app.id, action: 'reject' })
     try {
-      if (pendingTx) return // prevent multiple simultaneous tx
-      const toastId = `tx-reject-${app.id}`
-      toast.loading('Please confirm the rejection in your wallet...', { id: toastId })
-      setPendingTx({ appId: app.id, action: 'reject' })
-
-      await writeContract({
+      writeContract({
         address: CREDENTIAL_REGISTRY_ADDRESS,
         abi: CredentialRegistryABI,
         functionName: 'rejectApplication',
         args: [app.studentAddress],
       })
-
-    } catch (error) {
-      console.error('Error rejecting application:', error)
-      toast.error('Failed to reject application')
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Unknown error'
+      toast.error('Rejection failed', { id: toastId, description: message })
       setPendingTx(null)
-      reset()
-    } finally {
-      setLoadingStates(prev => ({ ...prev, [app.id]: false }))
     }
   }
 
@@ -233,65 +172,20 @@ export default function EmployerApplicationsSection({
     status: StudentApplication['status']
   ): BadgeVariant =>
     status === 'verified'
-      ? 'secondary'
+      ? 'success'
       : status === 'refuted'
         ? 'destructive'
         : 'outline'
 
-  const openDetails = (app: StudentApplication) => {
-    setSelectedApp(app)
-    setIsModalOpen(true)
-  }
-
-  const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
-  const isAllPendingSelected = useMemo(
-    () =>
-      pendingApps.length > 0 && pendingApps.every((a) => selectedIds.has(a.id)),
-    [pendingApps, selectedIds]
-  )
-
-  const selectedPendingCount = useMemo(
-    () => pendingApps.filter((a) => selectedIds.has(a.id)).length,
-    [pendingApps, selectedIds]
-  )
-
-  const toggleSelectAllPending = () => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev)
-      if (isAllPendingSelected) {
-        pendingApps.forEach((a) => next.delete(a.id))
-      } else {
-        pendingApps.forEach((a) => next.add(a.id))
-      }
-      return next
-    })
-  }
-
-  const getApplicantName = (app: StudentApplication) => {
-    const firstCredId = app.attachedCredentialIds[0]
-    const cred = firstCredId ? credentialsById[firstCredId] : undefined
-    return cred?.studentName || app.resumeFileName || '—'
-  }
 
   const renderTable = (rows: StudentApplication[], isPending: boolean) => {
-    if (rows.length === 0) {
+    // Use the actual data from the blockchain, no optimistic filtering
+    const displayRows = isPending ? pendingApps : rows
+    
+    if (displayRows.length === 0) {
       return (
-        <div className="text-center py-12">
-          <FileTextIcon className="mx-auto h-12 w-12 text-gray-400" />
-          <h3 className="mt-2 text-sm font-medium text-gray-900">
-            No applications found
-          </h3>
-          <p className="mt-1 text-sm text-gray-500">
-            Nothing to display for this tab
-          </p>
+        <div className="text-center py-8 text-muted-foreground">
+          No applications found matching your criteria.
         </div>
       )
     }
@@ -300,103 +194,114 @@ export default function EmployerApplicationsSection({
       <Table>
         <TableHeader>
           <TableRow>
-            {isPending && (
-              <TableHead className="w-10">
-                <input
-                  type="checkbox"
-                  aria-label="Select all pending applications"
-                  checked={isAllPendingSelected}
-                  onChange={toggleSelectAllPending}
-                />
-              </TableHead>
-            )}
             <TableHead>Applicant</TableHead>
+            <TableHead>Resume</TableHead>
             <TableHead>Date Sent</TableHead>
-            <TableHead>Attached Credentials</TableHead>
+            <TableHead>Credentials</TableHead>
             <TableHead>Status</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((app) => (
-            <TableRow key={app.id}>
-              {isPending && (
-                <TableCell>
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${getApplicantName(app)}`}
-                    checked={selectedIds.has(app.id)}
-                    onChange={() => toggleSelect(app.id)}
-                  />
+          {displayRows.map((app: StudentApplication) => {
+            const isRowPending = pendingTx?.appId === app.id;
+            return (
+              <TableRow key={app.id}>
+                <TableCell className="font-medium">
+                  <div>
+                    <div>{app.studentName}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {truncateAddress(app.studentAddress)}
+                    </div>
+                  </div>
                 </TableCell>
-              )}
-              <TableCell>
-                <div className="flex flex-col">
-                  <span className="font-medium">{getApplicantName(app)}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {truncateAddress(app.studentAddress)}
-                  </span>
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="flex items-center text-sm text-gray-600">
-                  <CalendarIcon className="h-4 w-4 mr-2" />
-                  {formatDate(app.dateSent)}
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="text-sm text-gray-700">
-                  {app.attachedCredentialIds.length} item(s)
-                </div>
-              </TableCell>
-              <TableCell>
-                <Badge variant={statusBadgeVariant(app.status)}>
-                  {app.status.charAt(0).toUpperCase() + app.status.slice(1)}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right">
-                <div className="flex justify-end gap-2">
-                  {isPending && (
-                    <>
-                      <Button
-                        size="sm"
-                        onClick={() => verifyCredentialsAndApprove(app)}
-                        disabled={loadingStates[app.id]}
-                        title="Verify credentials and approve application"
-                      >
-                        {loadingStates[app.id] ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          'Approve'
-                        )}
-                      </Button>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => rejectApplication(app)}
-                        disabled={loadingStates[app.id]}
-                        title="Reject application"
-                      >
-                        {loadingStates[app.id] ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          'Reject'
-                        )}
-                      </Button>
-                    </>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openDetails(app)}
-                    title="View details"
-                  >
-                    View Details
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
+                <TableCell>
+                  <div>
+                    <div className="font-medium">{app.resumeFileName || 'Resume'}</div>
+                    {app.cid && (
+                      <div className="text-sm text-muted-foreground">
+                        <a
+                          href={app.resumeUrl || `${process.env.NEXT_PUBLIC_IPFS_GATEWAY}${app.cid}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-blue-600 hover:underline inline-flex items-center gap-1"
+                        >
+                          View Resume
+                          <ExternalLinkIcon className="h-3 w-3" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center text-sm text-gray-600">
+                    <CalendarIcon className="h-4 w-4 mr-2" />
+                    {formatDate(app.dateSent)}
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <div className="text-sm text-gray-700">
+                    {app.attachedCredentialIds.length} item(s)
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={statusBadgeVariant(app.status)}>
+                    {app.status.charAt(0).toUpperCase() + app.status.slice(1)}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setSelectedApp(app)
+                        setIsModalOpen(true)
+                        onViewDetails(app)
+                      }}
+                      disabled={!!pendingTx}
+                    >
+                      <EyeIcon className="h-4 w-4" />
+                    </Button>
+                    {isPending && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleApproveClick(app)}
+                          className="text-green-600 hover:text-green-700 hover:bg-green-50 disabled:opacity-50"
+                          disabled={!!pendingTx}
+                          aria-busy={isRowPending}
+                          title="Verify credentials and approve application"
+                        >
+                          {isRowPending && pendingTx?.action === 'approve' ? (
+                            <span className="h-4 w-4 inline-block border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <CheckIcon className="h-4 w-4" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRejectClick(app)}
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 disabled:opacity-50"
+                          disabled={!!pendingTx}
+                          aria-busy={isRowPending}
+                          title="Reject application"
+                        >
+                          {isRowPending && pendingTx?.action === 'reject' ? (
+                            <span className="h-4 w-4 inline-block border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
+                          ) : (
+                            <XIcon className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </TableCell>
+              </TableRow>
+            )
+          })}
         </TableBody>
       </Table>
     )
@@ -430,26 +335,6 @@ export default function EmployerApplicationsSection({
             </TabsList>
 
             <TabsContent value="pending">
-              <div className="flex items-center justify-between mb-2">
-                <div className="text-sm text-muted-foreground">
-                  {selectedPendingCount > 0
-                    ? `${selectedPendingCount} selected`
-                    : ' '}
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    onClick={verifySelected}
-                    disabled={selectedPendingCount === 0 || Object.values(loadingStates).some(Boolean)}
-                    title="Verify selected applications"
-                  >
-                    {Object.values(loadingStates).some(Boolean) ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    ) : null}
-                    Verify Selected
-                  </Button>
-                </div>
-              </div>
               {renderTable(pendingApps, true)}
             </TabsContent>
             <TabsContent value="processed">

@@ -81,14 +81,14 @@ async function seedApplicationsSimple() {
       console.error('❌ Contract not found at address. Please redeploy the contract.')
       return
     }
-    console.log('✅ Contract found')
+
     
     const adminClient = createWalletClientForAccount(adminAccount)
     const institutionClient = createWalletClientForAccount(institutionAccount)
     const employerClient = createWalletClientForAccount(employerAccount)
     
     // Step 1: Check if institution is already approved
-    console.log('🏫 Step 1: Checking institution status...')
+
     try {
       const institutionRole = await publicClient.readContract({
         address: CREDENTIAL_REGISTRY_ADDRESS,
@@ -119,16 +119,13 @@ async function seedApplicationsSimple() {
           account: adminAccount,
         })
         await publicClient.waitForTransactionReceipt({ hash: approveTx })
-        console.log('✅ Institution set up')
-      } else {
-        console.log('✅ Institution already approved')
       }
     } catch (error) {
       console.log('Institution setup failed, continuing anyway...', error)
     }
 
     // Step 2: Register Employer
-    console.log('🏢 Step 2: Checking employer status...')
+
     try {
       const employerRole = await publicClient.readContract({
         address: CREDENTIAL_REGISTRY_ADDRESS,
@@ -156,19 +153,21 @@ async function seedApplicationsSimple() {
     }
 
     // Step 3: Issue some simple credentials
-    console.log('🎓 Step 3: Issuing credentials...')
+
     const credentialHashes: `0x${string}`[] = []
     
     const sampleCredentials = [
-      { recipient: studentAccounts[0].address, cid: 'QmComputerScienceDegree' },
-      { recipient: studentAccounts[0].address, cid: 'QmWebDevCertificate' },
-      { recipient: studentAccounts[1].address, cid: 'QmDataScienceDegree' },
-      { recipient: studentAccounts[1].address, cid: 'QmPythonCertificate' },
-      { recipient: studentAccounts[2].address, cid: 'QmBusinessDegree' },
-      { recipient: studentAccounts[3].address, cid: 'QmEngineeringDegree' },
+      { recipient: studentAccounts[0].address, cid: 'QmComputerScienceDegree', name: 'Computer Science Degree' },
+      { recipient: studentAccounts[0].address, cid: 'QmWebDevCertificate', name: 'Web Development Certificate' },
+      { recipient: studentAccounts[1].address, cid: 'QmDataScienceDegree', name: 'Data Science Degree' },
+      { recipient: studentAccounts[1].address, cid: 'QmPythonCertificate', name: 'Python Certificate' },
+      { recipient: studentAccounts[2].address, cid: 'QmBusinessDegree', name: 'Business Degree' },
+      { recipient: studentAccounts[3].address, cid: 'QmEngineeringDegree', name: 'Engineering Degree' },
     ]
     
-    for (const cred of sampleCredentials) {
+    for (let i = 0; i < sampleCredentials.length; i++) {
+      const cred = sampleCredentials[i]
+    
       try {
         const credTx = await institutionClient.writeContract({
           address: CREDENTIAL_REGISTRY_ADDRESS,
@@ -178,133 +177,121 @@ async function seedApplicationsSimple() {
           account: institutionAccount,
         })
         
+
         const receipt = await publicClient.waitForTransactionReceipt({ hash: credTx })
+
         
-        // Extract credential hash from logs
-        for (const log of receipt.logs) {
+        // Extract credential hash from logs with detailed logging
+        let credHashFound = false
+        for (let logIndex = 0; logIndex < receipt.logs.length; logIndex++) {
+          const log = receipt.logs[logIndex]
+
           if (log.topics.length > 1) {
-            credentialHashes.push(log.topics[1] as `0x${string}`)
+            const credHash = log.topics[1] as `0x${string}`
+            credentialHashes.push(credHash)
+
+            credHashFound = true
             break
           }
         }
         
-        console.log(`✅ Issued credential for ${cred.recipient}`)
+
+        
+
         await new Promise(resolve => setTimeout(resolve, 1000))
       } catch (error) {
-        console.log(`Failed to issue credential for ${cred.recipient}:`, error)
+
+        console.error(error)
+
       }
     }
-
-    // Step 4: Submit Applications
-    console.log('📝 Step 4: Submitting applications...')
     const applications = [
       { 
         student: studentAccounts[0], 
         name: 'John Doe - Senior Developer',
-        credHashes: credentialHashes.slice(0, 2)
+        cid: 'QmJohnDoeResume123',
+        credHashes: credentialHashes.slice(0, 2), // Should be John's 2 credentials
+        expectedCredentials: ['Computer Science Degree', 'Web Development Certificate']
       },
       { 
         student: studentAccounts[1], 
         name: 'Jane Smith - Data Analyst',
-        credHashes: credentialHashes.slice(2, 4)
+        cid: 'QmJaneSmithResume456',
+        credHashes: credentialHashes.slice(2, 4), // Should be Jane's 2 credentials
+        expectedCredentials: ['Data Science Degree', 'Python Certificate']
       },
       { 
         student: studentAccounts[2], 
         name: 'Mike Johnson - Business Analyst',
-        credHashes: credentialHashes.slice(4, 5)
+        cid: 'QmMikeJohnsonResume789',
+        credHashes: credentialHashes.slice(4, 5), // Should be Mike's 1 credential
+        expectedCredentials: ['Business Degree']
       },
       { 
         student: studentAccounts[3], 
         name: 'Sarah Wilson - Frontend Developer',
-        credHashes: credentialHashes.slice(5, 6)
+        cid: 'QmSarahWilsonResumeABC',
+        credHashes: credentialHashes.slice(5, 6), // Should be Sarah's 1 credential
+        expectedCredentials: ['Engineering Degree']
       },
     ]
 
+  
+
     const applicationIds: `0x${string}`[] = []
     
-    for (const app of applications) {
-      if (app.credHashes.length === 0) continue
+    for (let i = 0; i < applications.length; i++) {
+      const app = applications[i]
+      console.log(`\n📤 Submitting application ${i + 1}/${applications.length}: ${app.name}`)
+      
+      if (app.credHashes.length === 0) {
+        console.log(`   - ⏭️ Skipping - no credentials assigned`)
+        continue
+      }
       
       try {
         const studentClient = createWalletClientForAccount(app.student)
+        
         const appTx = await studentClient.writeContract({
           address: CREDENTIAL_REGISTRY_ADDRESS,
           abi: CredentialRegistryABI,
           functionName: 'submitApplication',
-          args: [employerAccount.address, app.name, app.credHashes],
+          args: [employerAccount.address, app.name, app.cid, app.credHashes],
           account: app.student,
         })
         
+
         const receipt = await publicClient.waitForTransactionReceipt({ hash: appTx })
-        
-        // Extract application ID from logs - it's usually in the data or topics
-        for (const log of receipt.logs) {
-          if (log.topics.length >= 3) {
-            // ApplicationStatusUpdate event has appId in topics[3]
-            if (log.topics[3]) {
-              applicationIds.push(log.topics[3] as `0x${string}`)
+
+        // Extract application ID from logs with detailed logging
+        for (let logIndex = 0; logIndex < receipt.logs.length; logIndex++) {
+          const log = receipt.logs[logIndex]
+
+          
+          // Since appId is not indexed, it's in the data field, not topics
+          // We need to decode the data field to get the appId
+          if (log.topics.length === 3 && log.data && log.data !== '0x') {
+            try {
+              // The data contains appId (bytes32) + status (uint8)
+              // appId is the first 32 bytes (64 hex chars) after 0x
+              const appId = ('0x' + log.data.slice(2, 66)) as `0x${string}`
+              applicationIds.push(appId)
+
               break
+            } catch (error) {
+              console.log(`   - ❌ Failed to extract appId from data: ${error}`)
             }
           }
         }
-        
-        console.log(`✅ Application submitted: ${app.name}`)
-        await new Promise(resolve => setTimeout(resolve, 1000))
-      } catch (error) {
-        console.log(`Failed to submit application for ${app.name}:`, error)
-      }
-    }
 
-    // Step 5: Process some applications to create test data
-    console.log('⚡ Step 5: Processing applications...')
-    
-    // Verify first application (using student address)
-    if (applications.length > 0) {
-      try {
-        const verifyTx = await employerClient.writeContract({
-          address: CREDENTIAL_REGISTRY_ADDRESS,
-          abi: CredentialRegistryABI,
-          functionName: 'verifyApplication',
-          args: [applications[0].student.address], // Use student address instead of application ID
-          account: employerAccount,
-        })
-        await publicClient.waitForTransactionReceipt({ hash: verifyTx })
-        console.log(`✅ Verified application from ${applications[0].name}`)
+        console.log(`✅ Application submitted successfully: ${app.name}`)
         await new Promise(resolve => setTimeout(resolve, 1000))
       } catch (error) {
-        console.log('Failed to verify application 1:', error)
+        console.log(`❌ Failed to submit application for ${app.name}:`)
+        console.error(error)
       }
     }
     
-    // Reject second application (using student address)  
-    if (applications.length > 1) {
-      try {
-        const rejectTx = await employerClient.writeContract({
-          address: CREDENTIAL_REGISTRY_ADDRESS,
-          abi: CredentialRegistryABI,
-          functionName: 'rejectApplication',
-          args: [applications[1].student.address], // Use student address instead of application ID
-          account: employerAccount,
-        })
-        await publicClient.waitForTransactionReceipt({ hash: rejectTx })
-        console.log(`✅ Rejected application from ${applications[1].name}`)
-        await new Promise(resolve => setTimeout(resolve, 1000))
-      } catch (error) {
-        console.log('Failed to reject application 2:', error)
-      }
-    }
-
-    // Final summary
-    console.log('\n🎉 Simplified seeding completed!')
-    console.log(`📊 Summary:`)
-    console.log(`   - Employer: ${employerAccount.address}`)
-    console.log(`   - Applications submitted: ${applications.length}`)
-    console.log(`   - Applications verified: ${applications.length > 0 ? 1 : 0}`)
-    console.log(`   - Applications rejected: ${applications.length > 1 ? 1 : 0}`)
-    console.log(`   - Applications pending: ${Math.max(0, applications.length - 2)}`)
-    
-    console.log('\n📋 Test with employer address: ' + employerAccount.address)
-    console.log('📋 Import this private key in MetaMask: ' + EMPLOYER_PRIVATE_KEY)
 
   } catch (error) {
     console.error('❌ Error during seeding:', error)

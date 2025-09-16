@@ -33,10 +33,11 @@ contract CredentialRegistry {
     }
 
     struct Application {
-        bytes32 appId; // cid of resume
+        bytes32 appId;
         address applicant;
         string name;// name of student
         address employer;
+        string cid;  // cid of resume
         bytes32[] creds; // list of credential hashes
         ApplicationStatus status;
         uint256 appliedAt;
@@ -300,7 +301,7 @@ contract CredentialRegistry {
             "Issuer must be an Institution"
         );
 
-        credHash = keccak256(abi.encodePacked(recipient, cid, block.timestamp));
+        credHash = keccak256(abi.encodePacked(recipient, cid));
 
         // Store the credential
         credentials[credHash] = Credential({
@@ -337,7 +338,7 @@ contract CredentialRegistry {
 
         for (uint256 i = 0; i < recipients.length; i++) {
             credHashes[i] = keccak256(
-                abi.encodePacked(recipients[i], cids[i], block.timestamp)
+                abi.encodePacked(recipients[i], cids[i])
             );
 
             credentials[credHashes[i]] = Credential({
@@ -407,6 +408,7 @@ contract CredentialRegistry {
     function submitApplication(
         address employer,
         string calldata name,
+        string calldata cid,
         bytes32[] calldata credIds
     ) external {
         require(
@@ -414,6 +416,7 @@ contract CredentialRegistry {
             "Target must be a verified Employer"
         );
         require(bytes(name).length > 0, "Name cannot be empty");
+        require(bytes(cid).length > 0, "CID cannot be empty");
 
         bytes32 appId = keccak256(
             abi.encodePacked(msg.sender, employer, credIds, block.timestamp)
@@ -424,6 +427,7 @@ contract CredentialRegistry {
             applicant: msg.sender,
             name: name,
             employer: employer,
+            cid: cid,
             creds: credIds,
             status: ApplicationStatus.Pending,
             appliedAt: block.timestamp
@@ -476,7 +480,7 @@ function verifyApplication(address applicant) external onlyEmployer {
     found = false;
     uint256 studentAppIndex;
     for (uint256 i = 0; i < studentApplications[applicant].length; i++) {
-        if (studentApplications[applicant][i].appId == app.appId) { // Fix: use appId instead of applicant
+        if (studentApplications[applicant][i].appId == app.appId) { 
             studentAppIndex = i;
             found = true;
             break;
@@ -496,7 +500,7 @@ function verifyApplication(address applicant) external onlyEmployer {
                 emit ApplicationStatusUpdate(
                     applicant,
                     msg.sender,
-                    app.appId, // Fix: use appId instead of applicant
+                    app.appId, 
                     ApplicationStatus.Refuted
                 );
                 return;
@@ -510,7 +514,7 @@ function verifyApplication(address applicant) external onlyEmployer {
     emit ApplicationStatusUpdate(
         applicant,
         msg.sender,
-        app.appId, // Fix: use appId instead of applicant
+        app.appId, 
         ApplicationStatus.Verified
     );
 }
