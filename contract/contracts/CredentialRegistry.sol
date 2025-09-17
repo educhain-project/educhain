@@ -160,7 +160,6 @@ contract CredentialRegistry {
     function getEmployers()
         external
         view
-        onlyAdmin
         returns (InstitutionInfo[] memory)
     {
         InstitutionInfo[] memory _employers = new InstitutionInfo[](
