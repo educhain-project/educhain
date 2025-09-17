@@ -82,6 +82,13 @@ export function RouteGuard({ children }: RouteGuardProps) {
 
       // Handle logout - if user was on a role-specific page and disconnects
       if (!isConnected && pathname !== '/' && pathname !== '/register') {
+        // If user disconnects while on /no-role, send them to home
+        if (pathname === '/no-role') {
+          router.replace('/')
+          setIsChecking(false)
+          return
+        }
+
         const isRoleSpecificRoute = Object.keys(routePermissions).some(
           (route) => pathname.startsWith(route)
         )
