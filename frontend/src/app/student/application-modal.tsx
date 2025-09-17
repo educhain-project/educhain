@@ -15,7 +15,14 @@ import { toast } from 'sonner'
 import { UploadIcon } from 'lucide-react'
 import { uploadFileToIPFS, unpinFileFromIPFS } from '@/app/api/ipfs' // Assuming this is available for resume upload
 import type { Credential } from '@/types'
-import { useEmployerInfo } from './use-employer-info'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { useEmployers } from '@/hooks/use-employers'
 import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
 import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 import { CredentialRegistryABI } from '@/constants/abi'
@@ -59,6 +66,13 @@ export default function StudentApplicationModal({
   })
   const [isDragOver, setIsDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Reset form when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      resetForm()
+    }
+  }, [isOpen])
 
   // Validate individual fields (similar to quick-issue-form.tsx)
   const validateField = (
@@ -136,16 +150,16 @@ export default function StudentApplicationModal({
     })
   }
 
-  // Use the hook to fetch employer info
+  // Employers list for selector
   const {
-    employerInfo,
-    isLoading: isLoadingEmployer,
-    error: employerError,
-  } = useEmployerInfo(
-    formData.employerAddress &&
-      /^0x[a-fA-F0-9]{40}$/.test(formData.employerAddress)
-      ? (formData.employerAddress as Address)
-      : undefined
+    employers,
+    isLoading: isLoadingEmployers,
+    error: employersError,
+  } = useEmployers()
+  const selectedEmployer = employers?.find(
+    (e) =>
+      (formData.employerAddress || '').toLowerCase() ===
+      e.walletAddress.toLowerCase()
   )
 
   const cleanupUploadedFiles = async (cids: string[]) => {
@@ -242,15 +256,12 @@ export default function StudentApplicationModal({
         args: [
           formData.employerAddress as Address,
           formData.applicantName,
-          Array.from(selectedCredentialIds) as Address[],
+          Array.from(selectedCredentialIds) as unknown as `0x${string}`[], // bytes32[] (credential hashes)
           resumeCid,
         ],
       })
 
-      toast.success('Application submitted successfully!', { id: 'submit-app' })
-
-      resetForm()
-      onOpenChange(false)
+      // Transaction initiated - wait for confirmation before closing modal
     } catch (err) {
       toast.dismiss('upload-resume')
       toast.dismiss('submit-app')
@@ -267,7 +278,8 @@ export default function StudentApplicationModal({
   // When confirmed, notify and reset/close
   useEffect(() => {
     if (isConfirmed) {
-      toast.success('Submit application successfully!', { id: 'tx' })
+      toast.dismiss('submit-app')
+      toast.success('Application submitted successfully!', { id: 'tx' })
       resetForm()
       setSelectedCredentialIds(new Set())
       onSubmittedSuccess?.()
@@ -279,7 +291,6 @@ export default function StudentApplicationModal({
   // Handle transaction error (incl. user rejection)
   useEffect(() => {
     if (writeError) {
-
       const msg = writeError.message?.toLowerCase?.() || ''
       const isUserRejection =
         msg.includes('user rejected') ||
@@ -304,7 +315,14 @@ export default function StudentApplicationModal({
       setIsSubmitting(false)
       resetWrite()
     }
-  }, [writeError])
+  }, [writeError, resetWrite, uploadedCids])
+
+  // Helpers
+  const shortenAddress = (addr?: string) => {
+    if (!addr) return ''
+    if (addr.length <= 10) return addr
+    return `${addr.slice(0, 6)}...${addr.slice(-4)}`
+  }
 
   // Format date helper
   const formatDate = (date: Date) => {
@@ -352,32 +370,60 @@ export default function StudentApplicationModal({
             )}
           </div>
 
-          {/* Employer Address */}
+          {/* Employer */}
           <div className="space-y-2">
-            <Label htmlFor="employerAddress">Employer Address</Label>
-            <Input
-              id="employerAddress"
-              placeholder="0x..."
-              value={formData.employerAddress}
-              onChange={(e) =>
-                handleInputChange('employerAddress', e.target.value)
-              }
-              disabled={isSubmitting}
-              className={
-                errors.employerAddress
-                  ? 'border-red-500 focus-visible:ring-red-500'
-                  : ''
-              }
-            />
-            {formData.employerAddress && (
+            <Label htmlFor="employerAddress">Employer</Label>
+
+            {isLoadingEmployers ? (
               <p className="text-sm text-muted-foreground">
-                {isLoadingEmployer
-                  ? 'Loading employer info...'
-                  : employerInfo?.name || 'Unknown Employer'}
+                Loading employers...
               </p>
+            ) : employersError ? (
+              <p className="text-sm text-red-600">{employersError}</p>
+            ) : employers && employers.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No employers available.
+              </p>
+            ) : (
+              <Select
+                value={formData.employerAddress || undefined}
+                onValueChange={(value) =>
+                  handleInputChange('employerAddress', value)
+                }
+                disabled={
+                  isSubmitting ||
+                  isLoadingEmployers ||
+                  !employers ||
+                  employers.length === 0
+                }
+              >
+                <SelectTrigger
+                  className={`w-full ${
+                    errors.employerAddress
+                      ? 'border-red-500 focus-visible:ring-red-500'
+                      : ''
+                  }`}
+                >
+                  <SelectValue placeholder="Select employer" />
+                </SelectTrigger>
+                <SelectContent>
+                  {employers?.map((emp) => (
+                    <SelectItem
+                      key={emp.walletAddress}
+                      value={emp.walletAddress}
+                    >
+                      {emp.name} — {shortenAddress(emp.walletAddress)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             )}
-            {employerError && (
-              <p className="text-sm text-red-600">{employerError}</p>
+
+            {formData.employerAddress && selectedEmployer && (
+              <p className="text-sm text-muted-foreground">
+                {selectedEmployer.name} •{' '}
+                {shortenAddress(selectedEmployer.walletAddress)}
+              </p>
             )}
             {errors.employerAddress && (
               <p className="text-sm text-red-600">{errors.employerAddress}</p>

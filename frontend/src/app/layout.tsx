@@ -7,9 +7,9 @@ import { LoginToast } from '@/components/navigation/login-toast'
 import { Toaster } from '@/components/ui/sonner'
 
 export const metadata: Metadata = {
-  title: 'Educhain - Decentralized Academic Credential Verification',
+  title: 'Educhain - Decentralized Academic Credentials',
   description:
-    'Blockchain-based system for issuing, managing, and verifying academic credentials',
+    'Blockchain-based system for issuing and managing academic credentials',
 }
 
 export default function RootLayout({

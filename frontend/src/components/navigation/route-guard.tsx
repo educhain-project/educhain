@@ -14,7 +14,6 @@ const routePermissions: Record<string, string[]> = {
   '/pending': ['pending'],
 }
 
-const publicRoutes = ['/verify', '/register']
 const roleSpecificUsers = [
   'admin',
   'institution',
@@ -72,13 +71,24 @@ export function RouteGuard({ children }: RouteGuardProps) {
         }
       }
 
+      // Redirect connected guests (no on-chain role) to /no-role, except when on /register or already on /no-role
+      if (isConnected && userRole === 'guest') {
+        if (pathname !== '/register' && pathname !== '/no-role') {
+          router.replace('/no-role')
+          setIsChecking(false)
+          return
+        }
+      }
+
       // Handle logout - if user was on a role-specific page and disconnects
-      if (
-        !isConnected &&
-        pathname !== '/' &&
-        pathname !== '/verify' &&
-        pathname !== '/register'
-      ) {
+      if (!isConnected && pathname !== '/' && pathname !== '/register') {
+        // If user disconnects while on /no-role, send them to home
+        if (pathname === '/no-role') {
+          router.replace('/')
+          setIsChecking(false)
+          return
+        }
+
         const isRoleSpecificRoute = Object.keys(routePermissions).some(
           (route) => pathname.startsWith(route)
         )

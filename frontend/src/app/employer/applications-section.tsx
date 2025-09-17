@@ -19,11 +19,11 @@ import {
 import { Badge, badgeVariants } from '@/components/ui/badge'
 import type { VariantProps } from 'class-variance-authority'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { CheckIcon, EyeIcon, CalendarIcon } from 'lucide-react'
+import { EyeIcon, CalendarIcon } from 'lucide-react'
 import type { Credential, StudentApplication } from '@/types'
 import EmployerApplicationDetailsModal from './application-details-modal'
 import { toast } from 'sonner'
-import { useWriteContract,useWaitForTransactionReceipt } from 'wagmi'
+import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi'
 import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 import { CredentialRegistryABI } from '@/constants/abi'
 import { useEmployerApplications } from './use-employer-metadata'
@@ -42,7 +42,6 @@ interface PendingApplicationTableProps {
 }
 type BadgeVariant = VariantProps<typeof badgeVariants>['variant']
 
-
 export default function EmployerApplicationsSection({
   onViewDetails,
   onApproveRequest,
@@ -51,7 +50,9 @@ export default function EmployerApplicationsSection({
   const { writeContract, data: hash, error, reset } = useWriteContract()
   const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
   const [isModalOpen, setIsModalOpen] = useState(false)
-  const [selectedApp, setSelectedApp] = useState<StudentApplication | null>(null)
+  const [selectedApp, setSelectedApp] = useState<StudentApplication | null>(
+    null
+  )
   // Track the currently pending tx (one at a time)
   const [pendingTx, setPendingTx] = useState<PendingTxState>(null)
 
@@ -64,7 +65,7 @@ export default function EmployerApplicationsSection({
     refetch,
   } = useEmployerApplications()
 
-// Handle confirmation
+  // Handle confirmation
   useEffect(() => {
     if (!isConfirmed || !pendingTx) return
     const { appId, action } = pendingTx
@@ -78,9 +79,9 @@ export default function EmployerApplicationsSection({
     )
 
     // Refresh data from blockchain instead of optimistic updates
-    refetch().catch(e => {
-      console.error('Failed to refresh applications after transaction', e);
-    });
+    refetch().catch((e) => {
+      console.error('Failed to refresh applications after transaction', e)
+    })
 
     // Notify parent (e.g., to refetch)
     if (action === 'approve') {
@@ -91,7 +92,14 @@ export default function EmployerApplicationsSection({
 
     setPendingTx(null)
     reset()
-  }, [isConfirmed, pendingTx, onApproveRequest, onRejectRequest, reset, refetch])
+  }, [
+    isConfirmed,
+    pendingTx,
+    onApproveRequest,
+    onRejectRequest,
+    reset,
+    refetch,
+  ])
 
   // Handle transaction error (including user rejection)
   useEffect(() => {
@@ -102,27 +110,32 @@ export default function EmployerApplicationsSection({
     const msg = (error as Error).message || 'Unknown error'
     const isUserRejection = msg.toLowerCase().includes('user rejected')
 
-    toast.error(isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed', {
-      id: toastId,
-      description: isUserRejection
-        ? 'You cancelled the transaction in your wallet.'
-        : msg,
-    })
+    toast.error(
+      isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed',
+      {
+        id: toastId,
+        description: isUserRejection
+          ? 'You cancelled the transaction in your wallet.'
+          : msg,
+      }
+    )
 
     setPendingTx(null)
     reset()
   }, [error, pendingTx, reset])
 
-  
   const processedApps = useMemo(() => {
     return [...verifiedApps, ...refutedApps]
   }, [verifiedApps, refutedApps])
 
   const handleApproveClick = (app: StudentApplication) => {
-    if (pendingTx) return // prevent multiple simultaneous tx
     const toastId = `tx-approve-${app.id}`
-    toast.loading('Please confirm the approval in your wallet...', { id: toastId })
+    toast.loading('Please confirm the approval in your wallet...', {
+      id: toastId,
+    })
+
     setPendingTx({ appId: app.id, action: 'approve' })
+
     try {
       writeContract({
         address: CREDENTIAL_REGISTRY_ADDRESS,
@@ -158,11 +171,10 @@ export default function EmployerApplicationsSection({
         ? 'destructive'
         : 'outline'
 
-
   const renderTable = (rows: StudentApplication[], isPending: boolean) => {
     // Use the actual data from the blockchain, no optimistic filtering
     const displayRows = isPending ? pendingApps : rows
-    
+
     if (displayRows.length === 0) {
       return (
         <div className="text-center py-8 text-muted-foreground">
@@ -183,10 +195,10 @@ export default function EmployerApplicationsSection({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {displayRows.map((app: StudentApplication) => {
-            const isRowPending = pendingTx?.appId === app.id;
+          {displayRows.map((app, idx) => {
+            const isRowPending = pendingTx?.appId === app.id
             return (
-              <TableRow key={app.id}>
+              <TableRow key={idx}>
                 <TableCell className="font-medium">
                   <div>
                     <div>{app.studentName}</div>
@@ -228,18 +240,20 @@ export default function EmployerApplicationsSection({
                     {isPending && (
                       <>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => handleApproveClick(app)}
-                          className="text-green-600 hover:text-green-700 hover:bg-green-50 disabled:opacity-50"
                           disabled={!!pendingTx}
                           aria-busy={isRowPending}
                           title="Verify credentials and approve application"
                         >
-                          {isRowPending && pendingTx?.action === 'approve' ? (
-                            <span className="h-4 w-4 inline-block border-2 border-green-600 border-t-transparent rounded-full animate-spin" />
+                          {isRowPending ? (
+                            <>
+                              <span className="h-4 w-4 inline-block border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
+                              Verifying...
+                            </>
                           ) : (
-                            <CheckIcon className="h-4 w-4" />
+                            'Verify'
                           )}
                         </Button>
                       </>
@@ -254,25 +268,26 @@ export default function EmployerApplicationsSection({
     )
   }
 
-const attachedForSelected: Credential[] = useMemo(() => {
-  if (!selectedApp) return [];
-  
-  // Get the raw credential data for this application from the hook
-  const rawCredData = credentialDataById[selectedApp.id];
-  if (rawCredData && rawCredData.creds) {
-    return rawCredData.creds; // Return the full credential objects from the hook
-  }
-  
-  // Fallback to the processed creds from the application object
-  return selectedApp.creds || [];
-}, [selectedApp, credentialDataById]);
+  const attachedForSelected: Credential[] = useMemo(() => {
+    if (!selectedApp) return []
+
+    // Get the raw credential data for this application from the hook
+    const rawCredData = credentialDataById[selectedApp.id]
+    if (rawCredData && rawCredData.creds) {
+      return rawCredData.creds // Return the full credential objects from the hook
+    }
+
+    // Fallback to the processed creds from the application object
+    return selectedApp.creds || []
+  }, [selectedApp, credentialDataById])
 
   return (
     <div className="space-y-4">
       <Card>
         <CardHeader>
           <CardDescription>
-            View job applications, inspect attached credentials, and access the applicants resume
+            View job applications, inspect attached credentials, and access the
+            applicants resume
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

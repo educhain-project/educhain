@@ -23,13 +23,17 @@ export function RoleRedirect({ children }: RoleRedirectProps) {
       return
     }
 
-    // Redirect role-specific users immediately (login detection handled by LoginToast globally)
-
-    if (isConnected && userRole !== 'guest') {
-      router.replace(dashboardRoute)
+    // Redirect connected users based on role; guests (no on-chain role) go to /no-role
+    if (isConnected) {
+      if (userRole === 'guest') {
+        router.replace('/no-role')
+      } else {
+        router.replace(dashboardRoute)
+      }
       setIsChecking(false)
       return
     }
+
     setIsChecking(false)
   }, [
     isConnected,

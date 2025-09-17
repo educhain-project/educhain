@@ -48,7 +48,7 @@ export default function CredentialsSection({
     return credentials.filter(
       (credential) =>
         credential.credentialName.toLowerCase().includes(q) ||
-        credential.institutionName.toLowerCase().includes(q)
+        (credential.institutionName?.toLowerCase() || '').includes(q)
     )
   }, [credentials, credentialSearch])
 

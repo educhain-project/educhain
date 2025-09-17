@@ -43,7 +43,7 @@ export function IssuedCredentialsTable({
   // Filter credentials based on search
   const filteredCredentials = credentials.filter(
     (credential) =>
-      credential.studentName
+      (credential.studentName || '')
         .toLowerCase()
         .includes(credentialSearch.toLowerCase()) ||
       credential.credentialName
@@ -259,24 +259,26 @@ export function IssuedCredentialsTable({
                       <TableCell className="font-medium">
                         <div>
                           <div className="font-medium">
-                            {credential.studentName}
+                            {credential.studentName || 'Unknown Student'}
                           </div>
-                          <div className="flex items-center gap-1 text-xs font-mono text-muted-foreground mt-1">
-                            <span>
-                              {credential.studentAddress.slice(0, 6)}...
-                              {credential.studentAddress.slice(-4)}
-                            </span>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-4 w-4 p-0"
-                              onClick={() =>
-                                handleCopyAddress(credential.studentAddress)
-                              }
-                            >
-                              <CopyIcon className="h-1.5 w-1.5" />
-                            </Button>
-                          </div>
+                          {credential.studentAddress && (
+                            <div className="flex items-center gap-1 text-xs font-mono text-muted-foreground mt-1">
+                              <span>
+                                {credential.studentAddress.slice(0, 6)}...
+                                {credential.studentAddress.slice(-4)}
+                              </span>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-4 w-4 p-0"
+                                onClick={() =>
+                                  handleCopyAddress(credential.studentAddress!)
+                                }
+                              >
+                                <CopyIcon className="h-1.5 w-1.5" />
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell>{credential.credentialName}</TableCell>

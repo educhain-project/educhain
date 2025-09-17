@@ -9,7 +9,8 @@ contract CredentialRegistry {
         Institution,
         Admin,
         Pending,
-        Employer
+        Employer,
+        Student
     }
     enum ApplicationStatus {
         Pending,
@@ -159,7 +160,6 @@ contract CredentialRegistry {
     function getEmployers()
         external
         view
-        onlyAdmin
         returns (InstitutionInfo[] memory)
     {
         InstitutionInfo[] memory _employers = new InstitutionInfo[](
@@ -316,6 +316,11 @@ contract CredentialRegistry {
         studentCredentials[recipient].push(credHash);
         institutionCredentials[msg.sender].push(credHash);
 
+        // Assign Student role if recipient had no role
+        if (users[recipient].role == Role.None) {
+            users[recipient].role = Role.Student;
+        }
+
         // Emit event
         emit CredentialIssued(credHash, msg.sender, recipient, cid);
     }
@@ -351,6 +356,11 @@ contract CredentialRegistry {
 
             studentCredentials[recipients[i]].push(credHashes[i]);
             institutionCredentials[msg.sender].push(credHashes[i]);
+
+            // Assign Student role if recipient had no role
+            if (users[recipients[i]].role == Role.None) {
+                users[recipients[i]].role = Role.Student;
+            }
 
             emit CredentialIssued(
                 credHashes[i],
