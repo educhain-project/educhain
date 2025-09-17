@@ -91,7 +91,7 @@ describe("Credential Verification Tests", function () {
       const name = "John Doe Application";
 
       const txHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, credentialHashes],
+        [employer.account!.address, name, credentialHashes, "QmApplicationCID"],
         {
           account: student.account,
         }
@@ -115,7 +115,7 @@ describe("Credential Verification Tests", function () {
       const name = "Test Application";
 
       const txHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, credentialHashes],
+        [employer.account!.address, name, credentialHashes, "QmTestAppCID"],
         {
           account: student.account,
         }
@@ -167,6 +167,7 @@ describe("Credential Verification Tests", function () {
             institution.account!.address, // Institution is not an employer
             name,
             credentialHashes,
+            "QmInvalidAppCID",
           ],
           {
             account: other.account,
@@ -191,6 +192,7 @@ describe("Credential Verification Tests", function () {
           employer.account!.address,
           name,
           [], // Empty credentials array
+          "QmEmptyCredAppCID",
         ],
         {
           account: student.account,
@@ -209,7 +211,7 @@ describe("Credential Verification Tests", function () {
 
       // Submit application
       const submitTxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, credentialHashes],
+        [employer.account!.address, name, credentialHashes, "QmValidAppCID"],
         {
           account: student.account,
         }
@@ -259,7 +261,7 @@ describe("Credential Verification Tests", function () {
 
       // Submit application
       const submitTxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, credentialHashes],
+        [employer.account!.address, name, credentialHashes, "QmAppCID"],
         {
           account: student.account,
         }
@@ -297,7 +299,7 @@ describe("Credential Verification Tests", function () {
 
       // Submit application
       const submitTxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, credentialHashes],
+        [employer.account!.address, name, credentialHashes, "QmAppCID"],
         {
           account: student.account,
         }
@@ -341,7 +343,7 @@ describe("Credential Verification Tests", function () {
 
       // Submit application with invalid credentials
       const submitTxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, invalidCredHashes],
+        [employer.account!.address, name, invalidCredHashes, "QmInvalidAppCID"],
         {
           account: student.account,
         }
@@ -397,7 +399,7 @@ describe("Credential Verification Tests", function () {
 
       // Submit application
       const submitTxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, mixedCredHashes],
+        [employer.account!.address, name, mixedCredHashes, "QmMixedAppCID"],
         {
           account: student.account,
         }
@@ -446,7 +448,7 @@ describe("Credential Verification Tests", function () {
 
       // Submit application
       const submitTxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, credentialHashes],
+        [employer.account!.address, name, credentialHashes, "QmAppCID"],
         {
           account: student.account,
         }
@@ -510,7 +512,7 @@ describe("Credential Verification Tests", function () {
 
       // Student 1 submits application
       const submit1TxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name1, credentialHashes],
+        [employer.account!.address, name1, credentialHashes, "QmApp1CID"],
         {
           account: student.account,
         }
@@ -518,7 +520,7 @@ describe("Credential Verification Tests", function () {
 
       // Student 2 submits application
       const submit2TxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name2, otherStudentCredHashes],
+        [employer.account!.address, name2, otherStudentCredHashes, "QmApp2CID"],
         {
           account: other.account,
         }
@@ -553,6 +555,7 @@ describe("Credential Verification Tests", function () {
           employer.account!.address,
           name1,
           credentialHashes.slice(0, 2), // Use first 2 credentials
+          "QmApp1CID",
         ],
         {
           account: student.account,
@@ -569,6 +572,7 @@ describe("Credential Verification Tests", function () {
           employer.account!.address,
           name2,
           credentialHashes.slice(1, 3), // Use different credentials
+          "QmApp2CID",
         ],
         {
           account: student.account,
@@ -642,7 +646,7 @@ describe("Credential Verification Tests", function () {
 
       // Submit application with revoked credential
       const submitTxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, [credentialHash]],
+        [employer.account!.address, name, [credentialHash], "QmRevokedAppCID"],
         {
           account: student.account,
         }
@@ -691,7 +695,7 @@ describe("Credential Verification Tests", function () {
 
       // Submit application with no credentials
       const submitTxHash = await credentialRegistry.write.submitApplication(
-        [employer.account!.address, name, []],
+        [employer.account!.address, name, [], "QmNoCredAppCID"],
         {
           account: student.account,
         }
