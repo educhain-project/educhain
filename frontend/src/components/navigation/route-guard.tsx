@@ -14,7 +14,7 @@ const routePermissions: Record<string, string[]> = {
   '/pending': ['pending'],
 }
 
-const publicRoutes = ['/verify', '/register']
+const publicRoutes = ['/register']
 const roleSpecificUsers = [
   'admin',
   'institution',
@@ -73,12 +73,7 @@ export function RouteGuard({ children }: RouteGuardProps) {
       }
 
       // Handle logout - if user was on a role-specific page and disconnects
-      if (
-        !isConnected &&
-        pathname !== '/' &&
-        pathname !== '/verify' &&
-        pathname !== '/register'
-      ) {
+      if (!isConnected && pathname !== '/' && pathname !== '/register') {
         const isRoleSpecificRoute = Object.keys(routePermissions).some(
           (route) => pathname.startsWith(route)
         )

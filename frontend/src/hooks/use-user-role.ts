@@ -18,7 +18,11 @@ const roleMap: { [key: number]: UserRole } = {
 export function useUserRole() {
   const { address, isConnected } = useAccount()
 
-  const { data: contractRole, isLoading: isLoadingRole, isError } = useReadContract({
+  const {
+    data: contractRole,
+    isLoading: isLoadingRole,
+    isError,
+  } = useReadContract({
     address: CREDENTIAL_REGISTRY_ADDRESS,
     abi: CredentialRegistryABI,
     functionName: 'getRole',
@@ -44,8 +48,8 @@ export function useUserRole() {
         ? Number(contractRole)
         : typeof contractRole === 'number'
           ? contractRole
-          : 0 
-          // Default to 'student' if unexpected type
+          : 0
+    // Default to 'student' if unexpected type
 
     const mapped = roleMap[roleNumber] || 'student'
 
@@ -71,7 +75,7 @@ export function useUserRole() {
       case 'pending':
         return '/pending'
       default:
-        return '/verify'
+        return '/'
     }
   }, [userRole])
 

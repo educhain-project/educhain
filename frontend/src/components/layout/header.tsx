@@ -33,13 +33,12 @@ export function Header() {
     if (!isConnected) {
       return [
         { name: 'Home', href: '/' },
-        { name: 'Verify', href: '/verify' },
         { name: 'Register', href: '/register' },
       ]
     }
 
     // Role-specific users should only see their dashboard navigation
-    // They are not allowed to access public routes like verify/register
+    // They are not allowed to access public routes like register
     switch (userRole) {
       case 'admin':
         return [
@@ -61,7 +60,6 @@ export function Header() {
       default: // guest - only guests can access public routes
         return [
           { name: 'Home', href: '/' },
-          { name: 'Verify', href: '/verify' },
           { name: 'Register', href: '/register' },
         ]
     }
