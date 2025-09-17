@@ -1,6 +1,6 @@
 # 🎓 EduChain - Decentralized Educational Credential Management System
 
-**EduChain** is a comprehensive blockchain-based platform for managing educational credentials, institution verification, and student applications. Built on Ethereum with a modern React frontend, it provides a secure, transparent, and decentralized solution for educational credential verification.
+**EduChain** is a comprehensive blockchain-based platform for managing educational credentials, institution verification, and student applications. Built on Base Sepolia with a modern React frontend, it provides a secure, transparent, and decentralized solution for educational credential verification.
 
 ## 🌟 Features
 
@@ -31,16 +31,16 @@
 ## 🏗️ Architecture
 
 ```
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Frontend      │    │  Smart Contract │    │      IPFS       │
+┌─────────────────┐    ┌─────────────────--┐    ┌─────────────────┐
+│   Frontend      │    │  Smart Contract   │    │      IPFS       │
 │   (Next.js)     │◄──►│ CredentialRegistry│◄──►│   Document      │
-│   React + Wagmi │    │   (Solidity)    │    │   Storage       │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
+│   React + Wagmi │    │   (Solidity)      │    │   Storage       │
+└─────────────────┘    └─────────────────--┘    └─────────────────┘
         ▲                        ▲                        ▲
         │                        │                        │
         ▼                        ▼                        ▼
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Wallet        │    │   Ethereum      │    │   Metadata      │
+│   Wallet        │    │   Base          │    │   Metadata      │
 │ (MetaMask, etc) │    │   Network       │    │   Storage       │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
 ```
@@ -354,11 +354,6 @@ npm run lint
 npm run format
 ```
 
-**Seed Data (Development):**
-```bash
-npm run seed
-```
-
 ## 🔍 Smart Contract Functions
 
 ### **Institution Management**
@@ -425,14 +420,6 @@ npm run seed
 - Ensure you're using the correct Node.js version (18+)
 - Run `npx hardhat clean` and recompile
 - Check for proper test setup and mock data
-
-## 🤝 Contributing
-
-1. **Fork the repository**
-2. **Create feature branch**: `git checkout -b feature/amazing-feature`
-3. **Commit changes**: `git commit -m 'Add amazing feature'`
-4. **Push to branch**: `git push origin feature/amazing-feature`
-5. **Open Pull Request**
 
 ### **Development Workflow**
 - Follow TypeScript and Solidity best practices
