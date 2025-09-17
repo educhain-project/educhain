@@ -55,8 +55,6 @@ export default function EmployerApplicationsSection({
   )
   // Track the currently pending tx (one at a time)
   const [pendingTx, setPendingTx] = useState<PendingTxState>(null)
-  // Track loading state per application ID
-  const [loadingAppIds, setLoadingAppIds] = useState<Set<string>>(new Set())
 
   // Use the employer applications hook instead of direct contract calls
   const {
@@ -66,19 +64,6 @@ export default function EmployerApplicationsSection({
     credentialDataById,
     refetch,
   } = useEmployerApplications()
-
-  // Debug logs for IDs and loading set
-  useEffect(() => {
-    try {
-      console.debug('[pendingApps ids]', pendingApps.map((a) => a?.id))
-    } catch {}
-  }, [pendingApps])
-
-  useEffect(() => {
-    try {
-      console.debug('[loadingAppIds]', Array.from(loadingAppIds))
-    } catch {}
-  }, [loadingAppIds])
 
   // Handle confirmation
   useEffect(() => {
@@ -105,12 +90,6 @@ export default function EmployerApplicationsSection({
       onRejectRequest(appId)
     }
 
-    // Clear loading state for this app
-    setLoadingAppIds((prev) => {
-      const newSet = new Set(prev)
-      newSet.delete(appId)
-      return newSet
-    })
     setPendingTx(null)
     reset()
   }, [
@@ -141,12 +120,6 @@ export default function EmployerApplicationsSection({
       }
     )
 
-    // Clear loading state for this app
-    setLoadingAppIds((prev) => {
-      const newSet = new Set(prev)
-      newSet.delete(appId)
-      return newSet
-    })
     setPendingTx(null)
     reset()
   }, [error, pendingTx, reset])
@@ -156,18 +129,11 @@ export default function EmployerApplicationsSection({
   }, [verifiedApps, refutedApps])
 
   const handleApproveClick = (app: StudentApplication) => {
-    console.debug('[approveClick]', { appId: app?.id })
-    if (!app?.id) {
-      console.warn('[approveClick] Missing app.id for app:', app)
-    }
-    if (loadingAppIds.has(app.id)) return // prevent multiple clicks on same app
     const toastId = `tx-approve-${app.id}`
     toast.loading('Please confirm the approval in your wallet...', {
       id: toastId,
     })
 
-    // Add this app to loading state
-    setLoadingAppIds((prev) => new Set(prev).add(app.id))
     setPendingTx({ appId: app.id, action: 'approve' })
 
     try {
@@ -175,19 +141,12 @@ export default function EmployerApplicationsSection({
         address: CREDENTIAL_REGISTRY_ADDRESS,
         abi: CredentialRegistryABI,
         functionName: 'verifyApplication',
-        // Contract now verifies by appId (bytes32), not applicant address
-        args: [app.id as `0x${string}`],
+        args: [app.studentAddress],
       })
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Unknown error'
       toast.error('Approval failed', { id: toastId, description: message })
       setPendingTx(null)
-      // Remove from loading state on error
-      setLoadingAppIds((prev) => {
-        const newSet = new Set(prev)
-        newSet.delete(app.id)
-        return newSet
-      })
     }
   }
 
@@ -237,10 +196,7 @@ export default function EmployerApplicationsSection({
         </TableHeader>
         <TableBody>
           {displayRows.map((app, idx) => {
-            const isRowLoading = loadingAppIds.has(app.id)
-            try {
-              console.debug('[renderRow]', { idx, appId: app?.id, isRowLoading })
-            } catch {}
+            const isRowPending = pendingTx?.appId === app.id
             return (
               <TableRow key={idx}>
                 <TableCell className="font-medium">
@@ -277,7 +233,7 @@ export default function EmployerApplicationsSection({
                         setIsModalOpen(true)
                         onViewDetails(app)
                       }}
-                      disabled={isRowLoading}
+                      disabled={!!pendingTx}
                     >
                       <EyeIcon className="h-4 w-4" />
                     </Button>
@@ -287,11 +243,11 @@ export default function EmployerApplicationsSection({
                           variant="outline"
                           size="sm"
                           onClick={() => handleApproveClick(app)}
-                          disabled={isRowLoading}
-                          aria-busy={isRowLoading}
+                          disabled={!!pendingTx}
+                          aria-busy={isRowPending}
                           title="Verify credentials and approve application"
                         >
-                          {isRowLoading ? (
+                          {isRowPending ? (
                             <>
                               <span className="h-4 w-4 inline-block border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
                               Verifying...
