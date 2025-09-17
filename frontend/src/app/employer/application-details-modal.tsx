@@ -1,6 +1,5 @@
 'use client'
 
-import { useMemo } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -13,6 +12,8 @@ import { Badge, badgeVariants } from '@/components/ui/badge'
 import type { Credential, StudentApplication } from '@/types'
 import { CalendarIcon, DownloadIcon, EyeIcon, FileTextIcon } from 'lucide-react'
 import type { VariantProps } from 'class-variance-authority'
+import { toast } from 'sonner'
+import { IPFS_GATEWAY } from '@/constants'
 
 type BadgeVariant = VariantProps<typeof badgeVariants>['variant']
 
@@ -42,13 +43,6 @@ export default function EmployerApplicationDetailsModal({
     }
   }
 
-  const pdfUrl = useMemo(() => {
-    if (!application) return ''
-    return (
-      application.resumeUrl ??
-      `data:application/pdf;base64,JVBERi0xLjQKMSAwIG9iago8PAovVHlwZSAvQ2F0YWxvZwovUGFnZXMgMiAwIFIKPj4KZW5kb2JqCjIgMCBvYmoKPDwKL1R5cGUgL1BhZ2VzCi9LaWRzIFszIDAgUl0KL0NvdW50IDEKPD4KZW5kb2JqCjMgMCBvYmoKPDwKL1R5cGUgL1BhZ2UKL1BhcmVudCAyIDAgUgovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA0IDAgUgo+Pgo+PgovTWVkaWFCb3ggWzAgMCA2MTIgNzkyXQovQ29udGVudHMgNSAwIFIKPj4KZW5kb2JqCjQgMCBvYmoKPDwKL1R5cGUgL0ZvbnQKL1N1YnR5cGUgL1R5cGUxCi9CYXNlRm9udCAvSGVsdmV0aWNhCj4+CmVuZG9iago1IDAgb2JqCjw8Ci9MZW5ndGggNDQKPj4Kc3RyZWFtCkJUCi9GMSAyNCBUZgo1MCA3MDAgVGQKKENyZWRlbnRpYWwgUERGKSBUagpFVApzdHJlYW0KZW5kb2JqCnhyZWYKMCA2CjAwMDAwMDAwMDAgNjU1MzUgZgowMDAwMDAwMDE1IDAwMDAwIG4KMDAwMDAwMDA2NiAwMDAwMCBuCjAwMDAwMDAxMjUgMDAwMDAgbgowMDAwMDAwMjc5IDAwMDAwIG4KMDAwMDAwMDM3NiAwMDAwMCBuCnRyYWlsZXIKPDwKL1NpemUgNgovUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKNDcwCiUlRU9G`
-    )
-  }, [application])
 
   const statusBadgeVariant: BadgeVariant =
     application?.status === 'verified'
@@ -64,39 +58,131 @@ export default function EmployerApplicationDetailsModal({
   }
 
 
-  const handleViewResume = () => {
-    if (!application) return
-    const newWindow = window.open('', '_blank')
-    if (newWindow) {
-      newWindow.document.write(`
-        <html>
-          <head>
-            <title>Resume - ${application.resumeFileName}</title>
-            <style>
-              body { margin: 0; padding: 0; }
-              iframe { width: 100vw; height: 100vh; border: none; }
-            </style>
-          </head>
-          <body>
-            <iframe src="${pdfUrl}" type="application/pdf"></iframe>
-          </body>
-        </html>
-      `)
-      newWindow.document.close()
+  const handleViewResume = async (application: StudentApplication) => {
+    const applicationCid = application.cid
+    if (!applicationCid) {
+      toast.error('No application CID available')
+      return
+    }
+
+    try {
+      const res = await fetch(`${IPFS_GATEWAY}${applicationCid}`)
+      
+      if (!res.ok) {
+        toast.error('Failed to fetch application data from IPFS')
+        return
+      }
+
+      // Get the content type to determine how to display
+      const contentType = res.headers.get('content-type') || ''
+
+      if (contentType.includes('application/json') || contentType.includes('text/')) {
+        // Handle JSON or text content
+        const text = await res.text()
+        let displayData
+        
+        try {
+          // Try to parse as JSON
+          displayData = JSON.parse(text)
+        } catch {
+          // If not JSON, display as text
+          displayData = text
+        }
+
+        const json = typeof displayData === 'string' ? displayData : JSON.stringify(displayData, null, 2)
+        
+        const newWindow = window.open('', '_blank')
+        if (newWindow) {
+          newWindow.document.write(`
+            <html>
+              <head>
+                <title>Application - IPFS Content</title>
+                <style>
+                  body { margin: 0; padding: 1rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background: #0b1020; color: #e6edf3; }
+                  pre { white-space: pre-wrap; word-wrap: break-word; }
+                </style>
+              </head>
+              <body>
+                <h3>Application Resume</h3>
+                <p><strong>IPFS Hash:</strong> ${applicationCid}</p>
+                <pre>${json}</pre>
+              </body>
+            </html>
+          `)
+          newWindow.document.close()
+        }
+      } else {
+        // For other content types (images, PDFs, etc.), display in iframe
+        const newWindow = window.open('', '_blank')
+        if (newWindow) {
+          newWindow.document.write(`
+            <html>
+              <head>
+                <style>
+                  body { margin: 0; padding: 0; }
+                  iframe { width: 100vw; height: 100vh; border: none; }
+                </style>
+              </head>
+              <body>
+                <iframe src="${IPFS_GATEWAY}${applicationCid}" type="application/pdf"></iframe>
+              </body>
+            </html>
+          `)
+          newWindow.document.close()
+        }
+      }
+    } catch (error) {
+
+      toast.error('Failed to fetch application data from IPFS')
+    }
+  }
+  const sanitizeFilename = (s: string) =>
+    s
+      .trim()
+      .replace(/\s+/g, '_')
+      .replace(/[^a-zA-Z0-9_\-\.]/g, '')
+      .slice(0, 80)
+
+  const handleDownloadResume = async (application: StudentApplication) => {
+    try {
+      const applicationCid = application.cid
+      if (!applicationCid) {
+        toast.error('No application CID available')
+        return
+      }
+
+      const res = await fetch(`${IPFS_GATEWAY}${applicationCid}`)
+      
+      if (!res.ok) {
+        toast.error('Failed to download application document')
+        return
+      }
+      
+      const blob = await res.blob()
+      const objectUrl = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+
+      a.href = objectUrl
+
+      const base =
+        `${sanitizeFilename(application.employerName || 'employer')}_application_` +
+        formatDate(application.dateSent).replace(/ /g, '_') +
+        '.pdf'
+      a.download = base
+
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      window.URL.revokeObjectURL(objectUrl)
+
+      toast.success(`Downloaded application ${application.resumeFileName}`)
+    } catch{
+
+      toast.error('Failed to download application document')
     }
   }
 
-  const handleDownloadResume = () => {
-    if (!application) return
-    const a = document.createElement('a')
-    a.href = pdfUrl
-    a.download = application.resumeFileName || 'resume.pdf'
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-  }
-
-  const handleViewCredential = (cred: Credential) => {
+  const handleViewCredential = async (cred: Credential) => {
     const hasDoc = !!cred.documentUrl
     if (hasDoc) {
       const w = window.open('', '_blank')
@@ -120,15 +206,132 @@ export default function EmployerApplicationDetailsModal({
       return
     }
 
-    // Fallback to JSON view
+    // Check if we have an IPFS CID to fetch data from
+    const credentialCid = cred.cid || cred.ipfsHash
+    if (credentialCid) {
+      try {
+        const res = await fetch(`${IPFS_GATEWAY}${credentialCid}`)
+        
+        if (!res.ok) {
+          toast.error('Failed to fetch credential data from IPFS')
+          return
+        }
+
+        // Get the credential metadata
+        const credentialData = await res.json()
+
+        // Check if we have a documentCid to fetch the actual document
+        if (credentialData.documentCid) {
+          // Fetch the actual credential document
+          const docRes = await fetch(`${IPFS_GATEWAY}${credentialData.documentCid}`)
+          
+          if (!docRes.ok) {
+            toast.error('Failed to fetch credential document from IPFS')
+            return
+          }
+
+          // Get the content type of the document
+          const contentType = docRes.headers.get('content-type') || ''
+
+          if (contentType.includes('application/json') || contentType.includes('text/')) {
+            // Handle JSON or text document
+            const text = await docRes.text()
+            let displayData
+            
+            try {
+              displayData = JSON.parse(text)
+            } catch {
+              displayData = text
+            }
+
+            const json = typeof displayData === 'string' ? displayData : JSON.stringify(displayData, null, 2)
+            
+            const w = window.open('', '_blank')
+            if (w) {
+              w.document.write(`
+                <html>
+                  <head>
+                    <title>${cred.credentialName} - Document</title>
+                    <style>
+                      body { margin: 0; padding: 1rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background: #0b1020; color: #e6edf3; }
+                      pre { white-space: pre-wrap; word-wrap: break-word; }
+                    </style>
+                  </head>
+                  <body>
+                    <h3>${cred.credentialName} - Document</h3>
+                    <p><strong>Document CID:</strong> ${credentialData.documentCid}</p>
+                    <pre>${json}</pre>
+                  </body>
+                </html>
+              `)
+              w.document.close()
+            }
+          } else {
+            // For other content types (images, PDFs, etc.), display in iframe
+            const w = window.open('', '_blank')
+            if (w) {
+              w.document.write(`
+                <html>
+                  <head>
+                    <title>${cred.credentialName} - Document</title>
+                    <style>
+                      body { margin: 0; padding: 0; }
+                      iframe { width: 100vw; height: 100vh; border: none; }
+                    </style>
+                  </head>
+                  <body>
+                    <iframe src="${IPFS_GATEWAY}${credentialData.documentCid}" />
+                  </body>
+                </html>
+              `)
+              w.document.close()
+            }
+          }
+        } else {
+          // If no documentCid, show the credential metadata instead
+          const json = JSON.stringify(credentialData, null, 2)
+          
+          const w = window.open('', '_blank')
+          if (w) {
+            w.document.write(`
+              <html>
+                <head>
+                  <title>${cred.credentialName} - Metadata</title>
+                  <style>
+                    body { margin: 0; padding: 1rem; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background: #0b1020; color: #e6edf3; }
+                    pre { white-space: pre-wrap; word-wrap: break-word; }
+                  </style>
+                </head>
+                <body>
+                  <h3>${cred.credentialName} - Metadata</h3>
+                  <p><strong>IPFS Hash:</strong> ${credentialCid}</p>
+                  <p><strong>Note:</strong> No document CID found in metadata</p>
+                  <pre>${json}</pre>
+                </body>
+              </html>
+            `)
+            w.document.close()
+          }
+        }
+      } catch {
+
+        toast.error('Failed to fetch credential data from IPFS')
+        return
+      }
+      return
+    }
+
+    // Fallback to JSON view with available data
     const json = JSON.stringify(
       {
         id: cred.id,
         credentialName: cred.credentialName,
         institutionName: cred.institutionName,
+        studentName: cred.studentName,
         issueDate: cred.issueDate,
         status: cred.status,
         details: cred.credentialDetails,
+        cid: credentialCid || 'Not available',
       },
       null,
       2
@@ -146,6 +349,7 @@ export default function EmployerApplicationDetailsModal({
           </head>
           <body>
             <h3>${cred.credentialName}</h3>
+            <p><strong>Note:</strong> No IPFS data available</p>
             <pre>${json}</pre>
           </body>
         </html>
@@ -154,36 +358,87 @@ export default function EmployerApplicationDetailsModal({
     }
   }
 
-  const handleDownloadCredential = (cred: Credential) => {
-    if (cred.documentUrl) {
-      const a = document.createElement('a')
-      a.href = cred.documentUrl
-      a.download = `${cred.credentialName.replace(/\s+/g, '_')}.pdf`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      return
-    }
+  const handleDownloadCredential = async (cred: Credential) => {
+    try {
+      if (cred.documentUrl) {
+        const a = document.createElement('a')
+        a.href = cred.documentUrl
+        a.download = `${cred.credentialName.replace(/\s+/g, '_')}.pdf`
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        return
+      }
+      
+      // Use the CID from the credential to fetch from IPFS
+      const credentialCid = cred.cid || cred.ipfsHash
+      if (!credentialCid) {
+        toast.error('No IPFS hash available for this credential')
+        return
+      }
+      
+      const res = await fetch(`${IPFS_GATEWAY}${credentialCid}`)
+      
+      if (!res.ok) {
+        toast.error('Failed to download credential document')
+        return
+      }
+      
+      // Get the credential metadata
+      const credentialData = await res.json()
 
-    const data = {
-      id: cred.id,
-      credentialName: cred.credentialName,
-      institutionName: cred.institutionName,
-      issueDate: cred.issueDate,
-      status: cred.status,
-      details: cred.credentialDetails,
+      // Check if we have a documentCid to download the actual document
+      if (credentialData.documentCid) {
+        // Fetch the actual credential document
+        const docRes = await fetch(`${IPFS_GATEWAY}${credentialData.documentCid}`)
+        
+        if (!docRes.ok) {
+          toast.error('Failed to download credential document from IPFS')
+          return
+        }
+        
+        // Download the document
+        const blob = await docRes.blob()
+        const objectUrl = window.URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = objectUrl
+        
+        // Determine file extension based on content type
+        const contentType = docRes.headers.get('content-type') || ''
+        let extension = '.bin' // Default extension
+        
+        if (contentType.includes('application/pdf')) {
+          extension = '.pdf'
+        } else if (contentType.includes('image/png')) {
+          extension = '.png'
+        } else if (contentType.includes('image/jpeg')) {
+          extension = '.jpg'
+        } else if (contentType.includes('application/json') || contentType.includes('text/')) {
+          extension = '.json'
+        }
+        
+        a.download = `${cred.credentialName.replace(/\s+/g, '_')}_document${extension}`
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        window.URL.revokeObjectURL(objectUrl)
+        toast.success(`Downloaded credential document: ${cred.credentialName}`)
+      } else {
+        // If no documentCid, download the metadata instead
+        const blob = await res.blob()
+        const objectUrl = window.URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = objectUrl
+        a.download = `${cred.credentialName.replace(/\s+/g, '_')}_metadata.json`
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        window.URL.revokeObjectURL(objectUrl)
+        toast.success(`Downloaded credential metadata: ${cred.credentialName}`)
+      }
+    } catch{
+      toast.error('Failed to download credential')
     }
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: 'application/json',
-    })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${cred.credentialName.replace(/\s+/g, '_')}.json`
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
   }
 
   return (
@@ -236,7 +491,7 @@ export default function EmployerApplicationDetailsModal({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={handleViewResume}
+                    onClick={() => handleViewResume(application)}
                     title="View resume"
                   >
                     <EyeIcon className="h-4 w-4 mr-2" />
@@ -245,7 +500,7 @@ export default function EmployerApplicationDetailsModal({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={handleDownloadResume}
+                    onClick={() => handleDownloadResume(application)}
                     title="Download resume"
                   >
                     <DownloadIcon className="h-4 w-4 mr-2" />

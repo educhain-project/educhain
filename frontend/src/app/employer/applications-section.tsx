@@ -19,7 +19,7 @@ import {
 import { Badge, badgeVariants } from '@/components/ui/badge'
 import type { VariantProps } from 'class-variance-authority'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { CheckIcon, XIcon, EyeIcon, ExternalLinkIcon, CalendarIcon } from 'lucide-react'
+import { CheckIcon, EyeIcon, CalendarIcon } from 'lucide-react'
 import type { Credential, StudentApplication } from '@/types'
 import EmployerApplicationDetailsModal from './application-details-modal'
 import { toast } from 'sonner'
@@ -47,8 +47,7 @@ export default function EmployerApplicationsSection({
   onViewDetails,
   onApproveRequest,
   onRejectRequest,
-  credentialsById,
-}: Omit<PendingApplicationTableProps, 'filteredRequests'>) {
+}: Omit<PendingApplicationTableProps, 'filteredRequests' | 'credentialsById'>) {
   const { writeContract, data: hash, error, reset } = useWriteContract()
   const { isSuccess: isConfirmed } = useWaitForTransactionReceipt({ hash })
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -61,6 +60,7 @@ export default function EmployerApplicationsSection({
     pendingApplications: pendingApps,
     completedApplications: verifiedApps,
     refutedApplications: refutedApps,
+    credentialDataById,
     refetch,
   } = useEmployerApplications()
 
@@ -137,25 +137,6 @@ export default function EmployerApplicationsSection({
     }
   }
 
-  const handleRejectClick = (app: StudentApplication) => {
-    if (pendingTx) return // prevent multiple simultaneous tx
-    const toastId = `tx-reject-${app.id}`
-    toast.loading('Please confirm the rejection in your wallet...', { id: toastId })
-    setPendingTx({ appId: app.id, action: 'reject' })
-    try {
-      writeContract({
-        address: CREDENTIAL_REGISTRY_ADDRESS,
-        abi: CredentialRegistryABI,
-        functionName: 'rejectApplication',
-        args: [app.studentAddress],
-      })
-    } catch (e) {
-      const message = e instanceof Error ? e.message : 'Unknown error'
-      toast.error('Rejection failed', { id: toastId, description: message })
-      setPendingTx(null)
-    }
-  }
-
   const formatDate = (date: Date) => {
     try {
       return new Intl.DateTimeFormat('en-US', {
@@ -195,7 +176,6 @@ export default function EmployerApplicationsSection({
         <TableHeader>
           <TableRow>
             <TableHead>Applicant</TableHead>
-            <TableHead>Resume</TableHead>
             <TableHead>Date Sent</TableHead>
             <TableHead>Credentials</TableHead>
             <TableHead>Status</TableHead>
@@ -213,24 +193,6 @@ export default function EmployerApplicationsSection({
                     <div className="text-sm text-muted-foreground">
                       {truncateAddress(app.studentAddress)}
                     </div>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div>
-                    <div className="font-medium">{app.resumeFileName || 'Resume'}</div>
-                    {app.cid && (
-                      <div className="text-sm text-muted-foreground">
-                        <a
-                          href={app.resumeUrl || `${process.env.NEXT_PUBLIC_IPFS_GATEWAY}${app.cid}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-blue-600 hover:underline inline-flex items-center gap-1"
-                        >
-                          View Resume
-                          <ExternalLinkIcon className="h-3 w-3" />
-                        </a>
-                      </div>
-                    )}
                   </div>
                 </TableCell>
                 <TableCell>
@@ -280,21 +242,6 @@ export default function EmployerApplicationsSection({
                             <CheckIcon className="h-4 w-4" />
                           )}
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleRejectClick(app)}
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50 disabled:opacity-50"
-                          disabled={!!pendingTx}
-                          aria-busy={isRowPending}
-                          title="Reject application"
-                        >
-                          {isRowPending && pendingTx?.action === 'reject' ? (
-                            <span className="h-4 w-4 inline-block border-2 border-red-600 border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <XIcon className="h-4 w-4" />
-                          )}
-                        </Button>
                       </>
                     )}
                   </div>
@@ -307,13 +254,18 @@ export default function EmployerApplicationsSection({
     )
   }
 
-  const attachedForSelected: Credential[] = useMemo(() => {
-    if (!selectedApp) return []
-    return selectedApp.attachedCredentialIds
-      .map((id) => credentialsById[id])
-      .filter(Boolean) as Credential[]
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedApp])
+const attachedForSelected: Credential[] = useMemo(() => {
+  if (!selectedApp) return [];
+  
+  // Get the raw credential data for this application from the hook
+  const rawCredData = credentialDataById[selectedApp.id];
+  if (rawCredData && rawCredData.creds) {
+    return rawCredData.creds; // Return the full credential objects from the hook
+  }
+  
+  // Fallback to the processed creds from the application object
+  return selectedApp.creds || [];
+}, [selectedApp, credentialDataById]);
 
   return (
     <div className="space-y-4">

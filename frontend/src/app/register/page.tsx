@@ -25,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { setUserRoleForAddress } from '@/mock'
 import { CredentialRegistryABI } from '@/constants/abi'
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi'
 import { uploadFileToIPFS, unpinFileFromIPFS } from '@/app/api/ipfs'
@@ -157,7 +156,7 @@ export default function RegisterPage() {
           description: 'Employer registered successfully.',
           id: 'tx',
         })
-        setUserRoleForAddress(address!, 'employer')
+        // setUserRoleForAddress(address!, 'employer')
         form.reset()
         setSelectedFile(null)
         setFileError('')
@@ -168,7 +167,7 @@ export default function RegisterPage() {
           description: 'Your application is now pending admin review.',
           id: 'tx',
         })
-        setUserRoleForAddress(address!, 'guest')
+        // setUserRoleForAddress(address!, 'guest')
         form.reset()
         setSelectedFile(null)
         setFileError('')

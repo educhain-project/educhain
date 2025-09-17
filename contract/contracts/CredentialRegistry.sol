@@ -410,7 +410,7 @@ contract CredentialRegistry {
         require(bytes(name).length > 0, "Name cannot be empty");
         require(bytes(cId).length > 0, "CID cannot be empty");
 
-        bytes32 appId = keccak256(abi.encodePacked(msg.sender, employer, credIds, cId, block.timestamp));
+        bytes32 appId = keccak256(abi.encodePacked(msg.sender, employer, credIds, cId));
 
         Application memory newApp = Application({
             appId: appId,
@@ -507,52 +507,6 @@ function verifyApplication(address applicant) external onlyEmployer {
         app.appId, 
         ApplicationStatus.Verified
     );
-}
-
-// Refuse/reject application function
-function rejectApplication(address studentAddress) external onlyEmployer {
-    require(employerApplications[msg.sender].length > 0, "No applications found for this employer");
-    
-    // Find and update application in employer's list
-    Application storage employerApp;
-    bool found = false;
-    uint256 employerAppIndex;
-    
-    for (uint256 i = 0; i < employerApplications[msg.sender].length; i++) {
-        if (employerApplications[msg.sender][i].applicant == studentAddress) {
-            employerAppIndex = i;
-            found = true;
-            break;
-        }
-    }
-    require(found, "Application not found for this employer");
-    
-    employerApp = employerApplications[msg.sender][employerAppIndex];
-    require(employerApp.status == ApplicationStatus.Pending, "Application is not pending");
-    
-    // Remove redundant variable declaration - use the parameter 'studentAddress'
-    
-    // Find and update corresponding application in student's list
-    Application storage studentApp;
-    uint256 studentAppIndex;
-    found = false;
-    
-    for (uint256 i = 0; i < studentApplications[studentAddress].length; i++) { // Fix: use studentAddress
-        if (studentApplications[studentAddress][i].appId == employerApp.appId) {
-            studentAppIndex = i;
-            found = true;
-            break;
-        }
-    }
-    require(found, "Application not found for this applicant");
-    
-    studentApp = studentApplications[studentAddress][studentAppIndex];
-    
-    // Update status to refuted
-    employerApp.status = ApplicationStatus.Refuted;
-    studentApp.status = ApplicationStatus.Refuted;
-
-    emit ApplicationStatusUpdate(studentAddress, msg.sender, studentApp.appId, ApplicationStatus.Refuted);
 }
 
     function getPendingApplications()
