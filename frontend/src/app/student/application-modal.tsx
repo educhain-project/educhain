@@ -15,7 +15,13 @@ import { toast } from 'sonner'
 import { UploadIcon } from 'lucide-react'
 import { uploadFileToIPFS, unpinFileFromIPFS } from '@/app/api/ipfs' // Assuming this is available for resume upload
 import type { Credential } from '@/types'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { useEmployers } from '@/hooks/use-employers'
 import { useWaitForTransactionReceipt, useWriteContract } from 'wagmi'
 import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
@@ -60,6 +66,13 @@ export default function StudentApplicationModal({
   })
   const [isDragOver, setIsDragOver] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Reset form when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      resetForm()
+    }
+  }, [isOpen])
 
   // Validate individual fields (similar to quick-issue-form.tsx)
   const validateField = (
@@ -138,9 +151,15 @@ export default function StudentApplicationModal({
   }
 
   // Employers list for selector
-  const { employers, isLoading: isLoadingEmployers, error: employersError } = useEmployers()
+  const {
+    employers,
+    isLoading: isLoadingEmployers,
+    error: employersError,
+  } = useEmployers()
   const selectedEmployer = employers?.find(
-    (e) => (formData.employerAddress || '').toLowerCase() === e.walletAddress.toLowerCase()
+    (e) =>
+      (formData.employerAddress || '').toLowerCase() ===
+      e.walletAddress.toLowerCase()
   )
 
   const cleanupUploadedFiles = async (cids: string[]) => {
@@ -242,10 +261,7 @@ export default function StudentApplicationModal({
         ],
       })
 
-      toast.success('Application submitted successfully!', { id: 'submit-app' })
-
-      resetForm()
-      onOpenChange(false)
+      // Transaction initiated - wait for confirmation before closing modal
     } catch (err) {
       toast.dismiss('upload-resume')
       toast.dismiss('submit-app')
@@ -262,7 +278,8 @@ export default function StudentApplicationModal({
   // When confirmed, notify and reset/close
   useEffect(() => {
     if (isConfirmed) {
-      toast.success('Submit application successfully!', { id: 'tx' })
+      toast.dismiss('submit-app')
+      toast.success('Application submitted successfully!', { id: 'tx' })
       resetForm()
       setSelectedCredentialIds(new Set())
       onSubmittedSuccess?.()
@@ -358,16 +375,27 @@ export default function StudentApplicationModal({
             <Label htmlFor="employerAddress">Employer</Label>
 
             {isLoadingEmployers ? (
-              <p className="text-sm text-muted-foreground">Loading employers...</p>
+              <p className="text-sm text-muted-foreground">
+                Loading employers...
+              </p>
             ) : employersError ? (
               <p className="text-sm text-red-600">{employersError}</p>
             ) : employers && employers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No employers available.</p>
+              <p className="text-sm text-muted-foreground">
+                No employers available.
+              </p>
             ) : (
               <Select
                 value={formData.employerAddress || undefined}
-                onValueChange={(value) => handleInputChange('employerAddress', value)}
-                disabled={isSubmitting || isLoadingEmployers || !employers || employers.length === 0}
+                onValueChange={(value) =>
+                  handleInputChange('employerAddress', value)
+                }
+                disabled={
+                  isSubmitting ||
+                  isLoadingEmployers ||
+                  !employers ||
+                  employers.length === 0
+                }
               >
                 <SelectTrigger
                   className={`w-full ${
@@ -380,7 +408,10 @@ export default function StudentApplicationModal({
                 </SelectTrigger>
                 <SelectContent>
                   {employers?.map((emp) => (
-                    <SelectItem key={emp.walletAddress} value={emp.walletAddress}>
+                    <SelectItem
+                      key={emp.walletAddress}
+                      value={emp.walletAddress}
+                    >
                       {emp.name} — {shortenAddress(emp.walletAddress)}
                     </SelectItem>
                   ))}
@@ -390,7 +421,8 @@ export default function StudentApplicationModal({
 
             {formData.employerAddress && selectedEmployer && (
               <p className="text-sm text-muted-foreground">
-                {selectedEmployer.name} • {shortenAddress(selectedEmployer.walletAddress)}
+                {selectedEmployer.name} •{' '}
+                {shortenAddress(selectedEmployer.walletAddress)}
               </p>
             )}
             {errors.employerAddress && (

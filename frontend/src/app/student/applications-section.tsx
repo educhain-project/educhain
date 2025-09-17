@@ -2,12 +2,7 @@
 
 import { useMemo, useState } from 'react'
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import {
@@ -46,7 +41,7 @@ export default function ApplicationsSection({
     const q = applicationSearch.toLowerCase()
     return applications.filter(
       (application) =>
-        application.employerName.toLowerCase().includes(q) ||
+        (application.employerName?.toLowerCase() || '').includes(q) ||
         application.status.toLowerCase().includes(q) ||
         application.attachedCredentialNames.some((name) =>
           name.toLowerCase().includes(q)
@@ -120,7 +115,7 @@ export default function ApplicationsSection({
       a.href = objectUrl
 
       const base =
-        `${sanitizeFilename(application.employerName)}_application_` +
+        `${sanitizeFilename(application.employerName || 'unknown')}_application_` +
         formatDate(application.dateSent).replace(/ /g, '_') +
         '.pdf'
       a.download = base
@@ -131,7 +126,7 @@ export default function ApplicationsSection({
       window.URL.revokeObjectURL(objectUrl)
 
       toast.success(`Downloaded application ${application.resumeFileName}`)
-    } catch (error) {
+    } catch {
       toast.error('Failed to download application document')
     }
   }
@@ -196,8 +191,8 @@ export default function ApplicationsSection({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredApplications.map((app) => (
-                  <TableRow key={app.id}>
+                {filteredApplications.map((app, idx) => (
+                  <TableRow key={idx}>
                     <TableCell className="font-medium">
                       {app.employerName}
                     </TableCell>
