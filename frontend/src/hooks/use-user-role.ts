@@ -8,11 +8,12 @@ import { CREDENTIAL_REGISTRY_ADDRESS } from '@/constants'
 
 // Enum mapping from the smart contract
 const roleMap: { [key: number]: UserRole } = {
-  0: 'student',
+  0: 'guest',
   1: 'institution',
   2: 'admin',
   3: 'pending',
   4: 'employer',
+  5: 'student',
 }
 
 export function useUserRole() {
@@ -27,8 +28,14 @@ export function useUserRole() {
     abi: CredentialRegistryABI,
     functionName: 'getRole',
     args: address ? [address] : undefined,
+    // Ensure fresh role reads after txs/navigations
+    // Use TanStack Query controls for aggressive refetching
     query: {
       enabled: isConnected && !!address,
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: true,
+      refetchOnReconnect: true,
+      staleTime: 0,
     },
   })
 
@@ -40,7 +47,7 @@ export function useUserRole() {
       contractRole === undefined ||
       contractRole === null
     ) {
-      return 'student'
+      return 'guest'
     }
 
     const roleNumber =
@@ -49,12 +56,13 @@ export function useUserRole() {
         : typeof contractRole === 'number'
           ? contractRole
           : 0
-    // Default to 'student' if unexpected type
+    console.log('roleNumber :', roleNumber)
 
-    const mapped = roleMap[roleNumber] || 'student'
+    const mapped = roleMap[roleNumber] || 'guest'
 
     return mapped
   }, [address, isConnected, contractRole, isLoadingRole, isError])
+
   const isAdmin = userRole === 'admin'
   const isInstitution = userRole === 'institution'
   const isStudent = userRole === 'student'

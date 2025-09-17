@@ -931,9 +931,9 @@ export const CredentialRegistryABI = [
     {
       "inputs": [
         {
-          "internalType": "address",
-          "name": "applicant",
-          "type": "address"
+          "internalType": "bytes32",
+          "name": "appId",
+          "type": "bytes32"
         }
       ],
       "name": "verifyApplication",

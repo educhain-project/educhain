@@ -172,7 +172,7 @@ export default function RegisterPage() {
         setSelectedFile(null)
         setFileError('')
         setUploadedCids([])
-        router.replace('/')
+        router.replace('/pending')
       }
       setIsSubmitting(false)
       setSubmittedRole(null)

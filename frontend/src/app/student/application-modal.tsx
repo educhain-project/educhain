@@ -242,7 +242,7 @@ export default function StudentApplicationModal({
         args: [
           formData.employerAddress as Address,
           formData.applicantName,
-          Array.from(selectedCredentialIds) as Address[],
+          Array.from(selectedCredentialIds) as unknown as `0x${string}`[], // bytes32[] (credential hashes)
           resumeCid,
         ],
       })
@@ -279,7 +279,6 @@ export default function StudentApplicationModal({
   // Handle transaction error (incl. user rejection)
   useEffect(() => {
     if (writeError) {
-
       const msg = writeError.message?.toLowerCase?.() || ''
       const isUserRejection =
         msg.includes('user rejected') ||
@@ -304,7 +303,7 @@ export default function StudentApplicationModal({
       setIsSubmitting(false)
       resetWrite()
     }
-  }, [writeError])
+  }, [writeError, resetWrite, uploadedCids])
 
   // Format date helper
   const formatDate = (date: Date) => {

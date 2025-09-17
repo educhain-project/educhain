@@ -99,12 +99,15 @@ export function PendingRequestsTable({
     const msg = (error as Error).message || 'Unknown error'
     const isUserRejection = msg.toLowerCase().includes('user rejected')
 
-    toast.error(isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed', {
-      id: toastId,
-      description: isUserRejection
-        ? 'You cancelled the transaction in your wallet.'
-        : msg,
-    })
+    toast.error(
+      isUserRejection ? 'Transaction Cancelled' : 'Transaction Failed',
+      {
+        id: toastId,
+        description: isUserRejection
+          ? 'You cancelled the transaction in your wallet.'
+          : msg,
+      }
+    )
 
     setPendingTx(null)
     reset()
@@ -113,7 +116,9 @@ export function PendingRequestsTable({
   const handleApproveClick = (request: InstitutionRegistrationRequest) => {
     if (pendingTx) return // prevent multiple simultaneous tx
     const toastId = `tx-approve-${request.id}`
-    toast.loading('Please confirm the approval in your wallet...', { id: toastId })
+    toast.loading('Please confirm the approval in your wallet...', {
+      id: toastId,
+    })
     setPendingTx({ requestId: request.id, action: 'approve' })
     try {
       writeContract({
@@ -132,7 +137,9 @@ export function PendingRequestsTable({
   const handleRejectClick = (request: InstitutionRegistrationRequest) => {
     if (pendingTx) return // prevent multiple simultaneous tx
     const toastId = `tx-reject-${request.id}`
-    toast.loading('Please confirm the rejection in your wallet...', { id: toastId })
+    toast.loading('Please confirm the rejection in your wallet...', {
+      id: toastId,
+    })
     setPendingTx({ requestId: request.id, action: 'reject' })
     try {
       writeContract({
@@ -183,7 +190,7 @@ export function PendingRequestsTable({
                           rel="noopener noreferrer"
                           className="text-blue-600 hover:underline inline-flex items-center gap-1"
                         >
-                          View Institution Website
+                          {request.website}
                           <ExternalLinkIcon className="h-3 w-3" />
                         </a>
                       </div>

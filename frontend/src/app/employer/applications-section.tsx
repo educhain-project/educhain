@@ -128,7 +128,8 @@ export default function EmployerApplicationsSection({
         address: CREDENTIAL_REGISTRY_ADDRESS,
         abi: CredentialRegistryABI,
         functionName: 'verifyApplication',
-        args: [app.studentAddress],
+        // Contract now verifies by appId (bytes32), not applicant address
+        args: [app.id as `0x${string}`],
       })
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Unknown error'

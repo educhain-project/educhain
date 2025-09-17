@@ -14,7 +14,6 @@ const routePermissions: Record<string, string[]> = {
   '/pending': ['pending'],
 }
 
-const publicRoutes = ['/register']
 const roleSpecificUsers = [
   'admin',
   'institution',
@@ -67,6 +66,15 @@ export function RouteGuard({ children }: RouteGuardProps) {
           if (pathname !== dashboardRoute) {
             router.replace(dashboardRoute)
           }
+          setIsChecking(false)
+          return
+        }
+      }
+
+      // Redirect connected guests (no on-chain role) to /no-role, except when on /register or already on /no-role
+      if (isConnected && userRole === 'guest') {
+        if (pathname !== '/register' && pathname !== '/no-role') {
+          router.replace('/no-role')
           setIsChecking(false)
           return
         }
