@@ -46,16 +46,17 @@ export type CredentialStatus = 'issued' | 'revoked' | 'expired'
 
 export interface Credential {
   id: string
-  studentName: string
-  studentAddress: Address
+  studentName?: string
+  studentAddress?: Address
   credentialName: string
-  credentialDetails: string
-  credentialType: string
-  institutionId: string
-  institutionName: string
+  credentialDetails?: string
+  credentialType?: string
+  institutionId?: string
+  institutionName?: string
   issueDate: Date
   expiryDate?: Date
-  status: CredentialStatus
+  cid?: string,
+  status?: CredentialStatus
   documentUrl?: string
   ipfsHash?: string
   verificationUrl?: string
@@ -72,8 +73,9 @@ export interface StudentApplication {
   attachedCredentialIds: string[]
   attachedCredentialNames: string[]
   resumeFileName: string
+  creds?: Credential[]
   resumeUrl?: string
-  employerName: string
+  employerName?: string
   status: 'pending' | 'verified' | 'refuted'
 }
 
