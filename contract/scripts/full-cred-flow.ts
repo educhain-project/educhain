@@ -299,9 +299,39 @@ async function main() {
   console.log(
     `Credential revocation: ${gasResults.revoke.gas} gas (${gasResults.revoke.cost.eth} ETH, $${gasResults.revoke.cost.usd})`
   );
+// Get all employers, pending institutions
+const allEmployers = await credentialRegistry.read.getEmployers();
+const pendingInstitutions = await credentialRegistry.read.getPendingInstitutions({
+  account: admin.account
+});
+const verifiedInstitutions = await credentialRegistry.read.getVerifiedInstitutions({
+  account: admin.account
+});
 
-  // 8. FULL WORKFLOW ANALYSIS
-  console.log("\n🔄 8. FULL WORKFLOW COST ANALYSIS");
+console.log(`Total employers: ${allEmployers.length}`);
+console.log(`Pending institutions: ${pendingInstitutions.length}`);
+console.log(`Verified institutions: ${verifiedInstitutions.length}`);
+
+// Missing: Reading different application states
+const pendingApps = await credentialRegistry.read.getPendingApplications({
+  account: employer.account
+});
+console.log(`Pending applications for employer: ${pendingApps.length}`);
+const verifiedApps = await credentialRegistry.read.getVerifiedApplications({
+  account: employer.account  
+});
+console.log(`Verified applications for employer: ${verifiedApps.length}`);
+const refutedApps = await credentialRegistry.read.getRefutedApplications({
+  account: employer.account
+});
+console.log(`Refuted applications for employer: ${refutedApps.length}`);
+// Missing: Student application history
+const studentApps = await credentialRegistry.read.getStudentApplications({
+  account: student1.account
+});
+console.log(`Student applications submitted: ${studentApps.length}`);
+// 8. FULL WORKFLOW ANALYSIS
+console.log("\n🔄 8. FULL WORKFLOW COST ANALYSIS");
   console.log("=".repeat(40));
 
   const workflows = {

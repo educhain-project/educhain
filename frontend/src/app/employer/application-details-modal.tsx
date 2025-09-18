@@ -43,7 +43,6 @@ export default function EmployerApplicationDetailsModal({
     }
   }
 
-
   const statusBadgeVariant: BadgeVariant =
     application?.status === 'verified'
       ? 'success'
@@ -57,7 +56,6 @@ export default function EmployerApplicationDetailsModal({
     return `${addr.slice(0, 6)}...${addr.slice(-4)}`
   }
 
-
   const handleViewResume = async (application: StudentApplication) => {
     const applicationCid = application.cid
     if (!applicationCid) {
@@ -67,7 +65,7 @@ export default function EmployerApplicationDetailsModal({
 
     try {
       const res = await fetch(`${IPFS_GATEWAY}${applicationCid}`)
-      
+
       if (!res.ok) {
         toast.error('Failed to fetch application data from IPFS')
         return
@@ -76,11 +74,14 @@ export default function EmployerApplicationDetailsModal({
       // Get the content type to determine how to display
       const contentType = res.headers.get('content-type') || ''
 
-      if (contentType.includes('application/json') || contentType.includes('text/')) {
+      if (
+        contentType.includes('application/json') ||
+        contentType.includes('text/')
+      ) {
         // Handle JSON or text content
         const text = await res.text()
         let displayData
-        
+
         try {
           // Try to parse as JSON
           displayData = JSON.parse(text)
@@ -89,8 +90,11 @@ export default function EmployerApplicationDetailsModal({
           displayData = text
         }
 
-        const json = typeof displayData === 'string' ? displayData : JSON.stringify(displayData, null, 2)
-        
+        const json =
+          typeof displayData === 'string'
+            ? displayData
+            : JSON.stringify(displayData, null, 2)
+
         const newWindow = window.open('', '_blank')
         if (newWindow) {
           newWindow.document.write(`
@@ -131,8 +135,7 @@ export default function EmployerApplicationDetailsModal({
           newWindow.document.close()
         }
       }
-    } catch (error) {
-
+    } catch {
       toast.error('Failed to fetch application data from IPFS')
     }
   }
@@ -152,12 +155,12 @@ export default function EmployerApplicationDetailsModal({
       }
 
       const res = await fetch(`${IPFS_GATEWAY}${applicationCid}`)
-      
+
       if (!res.ok) {
         toast.error('Failed to download application document')
         return
       }
-      
+
       const blob = await res.blob()
       const objectUrl = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -176,8 +179,7 @@ export default function EmployerApplicationDetailsModal({
       window.URL.revokeObjectURL(objectUrl)
 
       toast.success(`Downloaded application ${application.resumeFileName}`)
-    } catch{
-
+    } catch {
       toast.error('Failed to download application document')
     }
   }
@@ -211,7 +213,7 @@ export default function EmployerApplicationDetailsModal({
     if (credentialCid) {
       try {
         const res = await fetch(`${IPFS_GATEWAY}${credentialCid}`)
-        
+
         if (!res.ok) {
           toast.error('Failed to fetch credential data from IPFS')
           return
@@ -223,8 +225,10 @@ export default function EmployerApplicationDetailsModal({
         // Check if we have a documentCid to fetch the actual document
         if (credentialData.documentCid) {
           // Fetch the actual credential document
-          const docRes = await fetch(`${IPFS_GATEWAY}${credentialData.documentCid}`)
-          
+          const docRes = await fetch(
+            `${IPFS_GATEWAY}${credentialData.documentCid}`
+          )
+
           if (!docRes.ok) {
             toast.error('Failed to fetch credential document from IPFS')
             return
@@ -233,19 +237,25 @@ export default function EmployerApplicationDetailsModal({
           // Get the content type of the document
           const contentType = docRes.headers.get('content-type') || ''
 
-          if (contentType.includes('application/json') || contentType.includes('text/')) {
+          if (
+            contentType.includes('application/json') ||
+            contentType.includes('text/')
+          ) {
             // Handle JSON or text document
             const text = await docRes.text()
             let displayData
-            
+
             try {
               displayData = JSON.parse(text)
             } catch {
               displayData = text
             }
 
-            const json = typeof displayData === 'string' ? displayData : JSON.stringify(displayData, null, 2)
-            
+            const json =
+              typeof displayData === 'string'
+                ? displayData
+                : JSON.stringify(displayData, null, 2)
+
             const w = window.open('', '_blank')
             if (w) {
               w.document.write(`
@@ -290,7 +300,7 @@ export default function EmployerApplicationDetailsModal({
         } else {
           // If no documentCid, show the credential metadata instead
           const json = JSON.stringify(credentialData, null, 2)
-          
+
           const w = window.open('', '_blank')
           if (w) {
             w.document.write(`
@@ -314,7 +324,6 @@ export default function EmployerApplicationDetailsModal({
           }
         }
       } catch {
-
         toast.error('Failed to fetch credential data from IPFS')
         return
       }
@@ -369,54 +378,59 @@ export default function EmployerApplicationDetailsModal({
         document.body.removeChild(a)
         return
       }
-      
+
       // Use the CID from the credential to fetch from IPFS
       const credentialCid = cred.cid || cred.ipfsHash
       if (!credentialCid) {
         toast.error('No IPFS hash available for this credential')
         return
       }
-      
+
       const res = await fetch(`${IPFS_GATEWAY}${credentialCid}`)
-      
+
       if (!res.ok) {
         toast.error('Failed to download credential document')
         return
       }
-      
+
       // Get the credential metadata
       const credentialData = await res.json()
 
       // Check if we have a documentCid to download the actual document
       if (credentialData.documentCid) {
         // Fetch the actual credential document
-        const docRes = await fetch(`${IPFS_GATEWAY}${credentialData.documentCid}`)
-        
+        const docRes = await fetch(
+          `${IPFS_GATEWAY}${credentialData.documentCid}`
+        )
+
         if (!docRes.ok) {
           toast.error('Failed to download credential document from IPFS')
           return
         }
-        
+
         // Download the document
         const blob = await docRes.blob()
         const objectUrl = window.URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = objectUrl
-        
+
         // Determine file extension based on content type
         const contentType = docRes.headers.get('content-type') || ''
         let extension = '.bin' // Default extension
-        
+
         if (contentType.includes('application/pdf')) {
           extension = '.pdf'
         } else if (contentType.includes('image/png')) {
           extension = '.png'
         } else if (contentType.includes('image/jpeg')) {
           extension = '.jpg'
-        } else if (contentType.includes('application/json') || contentType.includes('text/')) {
+        } else if (
+          contentType.includes('application/json') ||
+          contentType.includes('text/')
+        ) {
           extension = '.json'
         }
-        
+
         a.download = `${cred.credentialName.replace(/\s+/g, '_')}_document${extension}`
         document.body.appendChild(a)
         a.click()
@@ -436,7 +450,7 @@ export default function EmployerApplicationDetailsModal({
         window.URL.revokeObjectURL(objectUrl)
         toast.success(`Downloaded credential metadata: ${cred.credentialName}`)
       }
-    } catch{
+    } catch {
       toast.error('Failed to download credential')
     }
   }
@@ -462,7 +476,9 @@ export default function EmployerApplicationDetailsModal({
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground">Applicant</p>
                 <div className="flex flex-col">
-                  <span className="font-medium">{application.studentName ?? '—'}</span>
+                  <span className="font-medium">
+                    {application.studentName ?? '—'}
+                  </span>
                   <span className="text-xs text-muted-foreground">
                     {truncateAddress(application.studentAddress)}
                   </span>

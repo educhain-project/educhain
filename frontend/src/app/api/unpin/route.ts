@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 // Function to unpin (delete) a file from Pinata
-export async function unpinFileFromIPFS(cid: string): Promise<boolean> {
+async function unpinFileFromIPFS(cid: string): Promise<boolean> {
   try {
     const response = await fetch(
       `https://api.pinata.cloud/pinning/unpin/${cid}`,

@@ -23,8 +23,8 @@ export default function Home() {
               </h1>
 
               <p className="text-xl md:text-2xl text-gray-600 mb-12 max-w-4xl mx-auto leading-relaxed font-light">
-                Blockchain-based platform for issuing, managing, and verifying
-                academic credentials with tamper-proof security.
+                Blockchain-based platform for issuing and managing academic
+                credentials with tamper-proof security.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -36,17 +36,8 @@ export default function Home() {
                     />
                   </div>
                 )}
-                <Link href="/verify" className="group">
-                  <Button
-                    size="lg"
-                    className="w-full sm:w-auto text-lg px-8 py-4 h-auto shadow-lg hover:shadow-xl transition-all duration-300 group-hover:scale-105"
-                  >
-                    Verify Credentials
-                  </Button>
-                </Link>
                 <Link href="/register" className="group">
                   <Button
-                    variant="outline"
                     size="lg"
                     className="w-full sm:w-auto text-lg px-8 py-4 h-auto shadow-lg hover:shadow-xl transition-all duration-300 group-hover:scale-105"
                   >

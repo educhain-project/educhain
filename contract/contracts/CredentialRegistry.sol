@@ -4,26 +4,31 @@ pragma solidity ^0.8.0;
 import "hardhat/console.sol";
 
 contract CredentialRegistry {
+    // Enums
     enum Role {
         None,
         Institution,
         Admin,
         Pending,
-        Employer
+        Employer,
+        Student
     }
+
     enum ApplicationStatus {
         Pending,
         Verified,
         Refuted
     }
 
+    // Constructor
     constructor(address[] memory admins) {
-        for (uint i = 0; i < admins.length; i++) {
+        for (uint256 i = 0; i < admins.length; i++) {
             users[admins[i]].role = Role.Admin;
             emit RoleAssigned(admins[i], Role.Admin);
         }
     }
 
+    // Structs
     struct Credential {
         address issuer;
         address recipient;
@@ -35,7 +40,7 @@ contract CredentialRegistry {
     struct Application {
         bytes32 appId;
         address applicant;
-        string name;// name of student
+        string name; // name of student
         address employer;
         string cId;
         bytes32[] creds; // list of credential hashes
@@ -54,19 +59,21 @@ contract CredentialRegistry {
         Role role;
     }
 
+    // State variables
     address[] private pendingInstitutionList;
     address[] private institutionList;
     address[] private employerList;
 
     mapping(address => User) public users;
-
     mapping(address => Application[]) public studentApplications;
     mapping(address => Application[]) public employerApplications;
-
     mapping(bytes32 => Credential) public credentials;
     mapping(address => bytes32[]) public studentCredentials;
     mapping(address => bytes32[]) public institutionCredentials;
 
+    // Events
+
+    // Events
     event RoleAssigned(address indexed user, Role role);
     event ApplicationStatusUpdate(
         address indexed applicant,
@@ -87,6 +94,9 @@ contract CredentialRegistry {
         Role role
     );
 
+    // Modifiers
+
+    // Modifiers
     modifier onlyInstitution() {
         require(
             users[msg.sender].role == Role.Institution,
@@ -111,7 +121,7 @@ contract CredentialRegistry {
         _;
     }
 
-    // get pending institutions
+    // Institution management functions
     function getPendingInstitutions()
         external
         view
@@ -121,7 +131,8 @@ contract CredentialRegistry {
         InstitutionInfo[] memory _pendingInstitutions = new InstitutionInfo[](
             pendingInstitutionList.length
         );
-        for (uint i = 0; i < pendingInstitutionList.length; i++) {
+        
+        for (uint256 i = 0; i < pendingInstitutionList.length; i++) {
             address pendingAddr = pendingInstitutionList[i];
             User storage pendingUser = users[pendingAddr];
             _pendingInstitutions[i] = InstitutionInfo(
@@ -130,10 +141,11 @@ contract CredentialRegistry {
                 pendingUser.role
             );
         }
+        
         return _pendingInstitutions;
     }
 
-    // get verified institutions
+    // Get verified institutions
     function getVerifiedInstitutions()
         external
         view
@@ -143,7 +155,8 @@ contract CredentialRegistry {
         InstitutionInfo[] memory _verifiedInstitutions = new InstitutionInfo[](
             institutionList.length
         );
-        for (uint i = 0; i < institutionList.length; i++) {
+        
+        for (uint256 i = 0; i < institutionList.length; i++) {
             address verifiedAddr = institutionList[i];
             User storage verifiedUser = users[verifiedAddr];
             _verifiedInstitutions[i] = InstitutionInfo(
@@ -152,20 +165,21 @@ contract CredentialRegistry {
                 verifiedUser.role
             );
         }
+        
         return _verifiedInstitutions;
     }
 
-    // get registered employers
+    // Get registered employers
     function getEmployers()
         external
         view
-        onlyAdmin
         returns (InstitutionInfo[] memory)
     {
         InstitutionInfo[] memory _employers = new InstitutionInfo[](
             employerList.length
         );
-        for (uint i = 0; i < employerList.length; i++) {
+        
+        for (uint256 i = 0; i < employerList.length; i++) {
             address employerAddr = employerList[i];
             User storage employerUser = users[employerAddr];
             _employers[i] = InstitutionInfo(
@@ -174,6 +188,7 @@ contract CredentialRegistry {
                 employerUser.role
             );
         }
+        
         return _employers;
     }
 
@@ -188,7 +203,8 @@ contract CredentialRegistry {
             "User is already an Institution"
         );
         require(users[msg.sender].role == Role.None, "User already has a role");
-        // Now, perform the original registration logic
+        
+        // Perform the original registration logic
         users[msg.sender].role = Role.Pending;
         users[msg.sender].cid = cid;
         pendingInstitutionList.push(msg.sender);
@@ -209,8 +225,9 @@ contract CredentialRegistry {
 
         users[institution].role = Role.Institution;
         institutionList.push(institution);
-        // remove from pending list if present
-        for (uint i = 0; i < pendingInstitutionList.length; i++) {
+        
+        // Remove from pending list if present
+        for (uint256 i = 0; i < pendingInstitutionList.length; i++) {
             if (pendingInstitutionList[i] == institution) {
                 pendingInstitutionList[i] = pendingInstitutionList[
                     pendingInstitutionList.length - 1
@@ -219,6 +236,7 @@ contract CredentialRegistry {
                 break;
             }
         }
+        
         emit InstitutionStatusUpdate(
             institution,
             users[institution].cid,
@@ -234,8 +252,8 @@ contract CredentialRegistry {
             "Institution is not pending or verified"
         );
 
-        // remove from verified institutions list if present
-        for (uint i = 0; i < institutionList.length; i++) {
+        // Remove from verified institutions list if present
+        for (uint256 i = 0; i < institutionList.length; i++) {
             if (institutionList[i] == institution) {
                 institutionList[i] = institutionList[
                     institutionList.length - 1
@@ -245,8 +263,8 @@ contract CredentialRegistry {
             }
         }
 
-        // remove from pending institutions list if present
-        for (uint i = 0; i < pendingInstitutionList.length; i++) {
+        // Remove from pending institutions list if present
+        for (uint256 i = 0; i < pendingInstitutionList.length; i++) {
             if (pendingInstitutionList[i] == institution) {
                 pendingInstitutionList[i] = pendingInstitutionList[
                     pendingInstitutionList.length - 1
@@ -261,6 +279,7 @@ contract CredentialRegistry {
         emit InstitutionStatusUpdate(institution, "", Role.None);
     }
 
+    // Credential verification functions
     function verifyCredential(bytes32 credHash) external view returns (bool) {
         return
             credentials[credHash].issuedAt > 0 && credentials[credHash].isValid;
@@ -269,7 +288,7 @@ contract CredentialRegistry {
     function batchVerifyCredentials(
         bytes32[] calldata credHashes
     ) external view returns (bool[] memory results) {
-        // if an empty array is passed, return true
+        // If an empty array is passed, return empty array
         if (credHashes.length == 0) {
             results = new bool[](0);
         } else {
@@ -292,6 +311,7 @@ contract CredentialRegistry {
         return users[user].role;
     }
 
+    // Credential issuance functions
     function issueCredential(
         address recipient,
         string calldata cid
@@ -315,6 +335,11 @@ contract CredentialRegistry {
         // Map credential to student and institution
         studentCredentials[recipient].push(credHash);
         institutionCredentials[msg.sender].push(credHash);
+
+        // Assign Student role if recipient had no role
+        if (users[recipient].role == Role.None) {
+            users[recipient].role = Role.Student;
+        }
 
         // Emit event
         emit CredentialIssued(credHash, msg.sender, recipient, cid);
@@ -352,6 +377,11 @@ contract CredentialRegistry {
             studentCredentials[recipients[i]].push(credHashes[i]);
             institutionCredentials[msg.sender].push(credHashes[i]);
 
+            // Assign Student role if recipient had no role
+            if (users[recipients[i]].role == Role.None) {
+                users[recipients[i]].role = Role.Student;
+            }
+
             emit CredentialIssued(
                 credHashes[i],
                 msg.sender,
@@ -379,6 +409,7 @@ contract CredentialRegistry {
         emit CredentialRevoked(credHash);
     }
 
+    // Credential retrieval functions
     function getStudentCredentials() external view returns (bytes32[] memory) {
         return studentCredentials[msg.sender];
     }
@@ -395,6 +426,7 @@ contract CredentialRegistry {
         return institutionCredentials[msg.sender];
     }
 
+    // Employer registration
     function registerEmployer(string calldata cid) external {
         require(users[msg.sender].role == Role.None, "User already has a role");
 
@@ -405,12 +437,20 @@ contract CredentialRegistry {
         emit RoleAssigned(msg.sender, Role.Employer);
     }
 
-    function submitApplication(address employer, string calldata name, bytes32[] calldata credIds, string calldata cId) external {
+    // Application functions
+    function submitApplication(
+        address employer,
+        string calldata name,
+        bytes32[] calldata credIds,
+        string calldata cId
+    ) external {
         require(users[employer].role == Role.Employer, "Target must be a verified Employer");
         require(bytes(name).length > 0, "Name cannot be empty");
         require(bytes(cId).length > 0, "CID cannot be empty");
 
-        bytes32 appId = keccak256(abi.encodePacked(msg.sender, employer, credIds, cId));
+        bytes32 appId = keccak256(
+            abi.encodePacked(msg.sender, employer, credIds, cId)
+        );
 
         Application memory newApp = Application({
             appId: appId,
@@ -434,19 +474,22 @@ contract CredentialRegistry {
         );
     }
 
-function verifyApplication(address applicant) external onlyEmployer {
+function verifyApplication(bytes32 appId) external onlyEmployer {
     require(
         employerApplications[msg.sender].length > 0,
         "No applications found for this employer"
     );
 
-    // Find the application by applicant address in the employer's list
+    // Find the application by appId in the employer's list
     Application storage app;
     bool found = false;
     uint256 appIndex;
+    address applicant;
+    
     for (uint256 i = 0; i < employerApplications[msg.sender].length; i++) {
-        if (employerApplications[msg.sender][i].applicant == applicant) {
+        if (employerApplications[msg.sender][i].appId == appId) {
             appIndex = i;
+            applicant = employerApplications[msg.sender][i].applicant;
             found = true;
             break;
         }
@@ -459,7 +502,6 @@ function verifyApplication(address applicant) external onlyEmployer {
         "The application is already approved or rejected"
     );
 
-    // Remove redundant variable declaration - use the parameter 'applicant'
     require(
         studentApplications[applicant].length > 0,
         "No applications found for this applicant"
@@ -470,7 +512,7 @@ function verifyApplication(address applicant) external onlyEmployer {
     found = false;
     uint256 studentAppIndex;
     for (uint256 i = 0; i < studentApplications[applicant].length; i++) {
-        if (studentApplications[applicant][i].appId == app.appId) { 
+        if (studentApplications[applicant][i].appId == appId) { 
             studentAppIndex = i;
             found = true;
             break;
@@ -490,7 +532,7 @@ function verifyApplication(address applicant) external onlyEmployer {
                 emit ApplicationStatusUpdate(
                     applicant,
                     msg.sender,
-                    app.appId, 
+                    appId, 
                     ApplicationStatus.Refuted
                 );
                 return;
@@ -504,7 +546,7 @@ function verifyApplication(address applicant) external onlyEmployer {
     emit ApplicationStatusUpdate(
         applicant,
         msg.sender,
-        app.appId, 
+        appId, 
         ApplicationStatus.Verified
     );
 }

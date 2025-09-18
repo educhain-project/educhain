@@ -46,7 +46,10 @@ export default function StudentPage() {
 
       {/* Dashboard Overview */}
       <div className="grid gap-4 md:grid-cols-1">
-        <StudentDashboardOverview totalCount={stats.total} />
+        <StudentDashboardOverview
+          totalCount={stats.total}
+          totalApplications={applications.length}
+        />
       </div>
 
       {/* Tabs for Credentials and Applications */}
