@@ -1,445 +1,368 @@
-# 🎓 EduChain - Decentralized Educational Credential Management System
+# EduChain - Blockchain-Based Educational Credential Verification System
 
-**EduChain** is a comprehensive blockchain-based platform for managing educational credentials, institution verification, and student applications. Built on Base Sepolia with a modern React frontend, it provides a secure, transparent, and decentralized solution for educational credential verification.
+EduChain is a decentralized platform that enables educational institutions to issue verifiable credentials, students to manage their academic records, and employers to verify applicant credentials through blockchain technology.
 
-## 🌟 Features
+## 🚀 Features
 
-### 🏛️ **Institution Management**
-- **Institution Registration**: Educational institutions can register and submit verification requests
-- **Admin Approval System**: Administrators can approve or reject institution verification requests
-- **Role-Based Access Control**: Different permission levels for institutions, employers, students, and admins
-
-### 🎯 **Credential System**
-- **Digital Credential Issuance**: Verified institutions can issue blockchain-based credentials
-- **IPFS Document Storage**: Credential documents stored on IPFS for decentralized access
-- **Batch Operations**: Support for issuing multiple credentials simultaneously
-- **Credential Verification**: Public verification system for credential authenticity
-- **Revocation System**: Institutions can revoke credentials when necessary
-
-### 💼 **Application Management**
-- **Student Applications**: Students can submit applications to employers with their credentials
-- **Employer Verification**: Employers can verify and approve/reject applications
-- **Application Tracking**: Complete application lifecycle management
-- **Credential Validation**: Automatic validation of submitted credentials
-
-### 🔐 **Security & Access Control**
-- **Smart Contract Security**: Comprehensive role-based access control
-- **Event Logging**: All major actions logged as blockchain events
-- **Data Integrity**: Immutable credential records on blockchain
-- **Decentralized Storage**: IPFS integration for document storage
+- **Institution Management**: Admin approval system for educational institutions
+- **Credential Issuance**: Institutions can issue and revoke digital credentials
+- **Student Portal**: Students can view their credentials and apply to employers
+- **Employer Verification**: Employers can verify student applications and credentials
+- **IPFS Integration**: Decentralized storage for credential metadata
+- **Web3 Wallet Integration**: ConnectKit integration for seamless wallet connections
 
 ## 🏗️ Architecture
 
 ```
-┌─────────────────┐    ┌─────────────────--┐    ┌─────────────────┐
-│   Frontend      │    │  Smart Contract   │    │      IPFS       │
-│   (Next.js)     │◄──►│ CredentialRegistry│◄──►│   Document      │
-│   React + Wagmi │    │   (Solidity)      │    │   Storage       │
-└─────────────────┘    └─────────────────--┘    └─────────────────┘
-        ▲                        ▲                        ▲
-        │                        │                        │
-        ▼                        ▼                        ▼
-┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Wallet        │    │   Base          │    │   Metadata      │
-│ (MetaMask, etc) │    │   Network       │    │   Storage       │
-└─────────────────┘    └─────────────────┘    └─────────────────┘
+educhain/
+├── contract/          # Smart contracts (Hardhat 3)
+│   ├── contracts/     # Solidity contracts
+│   ├── test/         # Contract tests
+│   ├── scripts/      # Deployment scripts
+│   └── ignition/     # Hardhat Ignition modules
+└── frontend/         # Next.js frontend application
+    ├── src/app/      # App router pages
+    ├── src/components/ # React components
+    ├── src/hooks/    # Custom React hooks
+    └── src/lib/      # Utility libraries
 ```
-
-## 🛠️ Technology Stack
-
-### **Backend (Smart Contract)**
-- **Solidity ^0.8.0** - Smart contract development
-- **Hardhat 3.0.2** - Development framework
-- **Viem 2.36.0** - Ethereum interaction library
-- **TypeScript 5.8.0** - Type-safe development
-
-### **Frontend**
-- **Next.js 15.5.2** - React framework
-- **React 19.0.0** - UI library
-- **Wagmi 2.14.5** - React hooks for Ethereum
-- **Viem 2.36.0** - Ethereum client
-- **Tailwind CSS** - Styling framework
-- **Radix UI** - Accessible UI components
-- **React Hook Form 7.55.3** - Form handling
-- **Tanstack Query 5.85.5** - Data fetching
-- **ConnectKit 1.9.1** - Wallet connection
-
-### **Storage & Infrastructure**
-- **IPFS/Pinata** - Decentralized file storage
-- **Ethereum** - Blockchain network
-- **MetaMask** - Wallet integration
 
 ## 📋 Prerequisites
 
-Before running the project, make sure you have:
+Before you begin, ensure you have the following installed:
 
-- **Node.js** (v18 or higher) - [Download here](https://nodejs.org/)
-- **npm** or **yarn** - Package manager
-- **Git** - Version control
-- **MetaMask** - Browser wallet extension
+- **Node.js** (v18 or higher)
+- **npm** or **pnpm**
+- **Git**
+- **MetaMask** or another Web3 wallet
 
-## 🚀 Quick Start
+### For Base Sepolia Deployment (Optional)
 
-### 1. **Clone the Repository**
+- ETH on Base Sepolia testnet
+- Pinata account for IPFS (optional)
+- Alchemy or Infura RPC URL
+
+## 🛠️ Local Development Setup
+
+### 1. Clone the Repository
+
 ```bash
-git clone https://github.com/your-username/educhain.git
+git clone <repository-url>
 cd educhain
 ```
 
-### 2. **Install Dependencies**
+### 2. Install Dependencies
 
-**Install Contract Dependencies:**
+Install dependencies for both contract and frontend:
+
 ```bash
+# Install contract dependencies
 cd contract
 npm install
-```
 
-**Install Frontend Dependencies:**
-```bash
+# Install frontend dependencies
 cd ../frontend
 npm install
 ```
 
-### 3. **Start Local Blockchain**
+### 3. Environment Configuration
 
-Open a terminal and run:
+#### Contract Environment Variables
+
+Create a `.env` file in the `contract/` directory:
+
+```bash
+# contract/.env
+
+# For Local Development (Optional)
+LOCAL_PRIVATE_KEY=your_local_private_key_here
+
+# For Base Sepolia Deployment
+SEPOLIA_PRIVATE_KEY=your_sepolia_private_key_here
+SEPOLIA_RPC_URL=https://sepolia.base.org
+
+# Admin addresses (comma-separated)
+ADMIN_ADDRESSES=0xYourAdminAddress1,0xYourAdminAddress2
+```
+
+#### Frontend Environment Variables
+
+Create a `.env.local` file in the `frontend/` directory:
+
+```bash
+# frontend/.env.local
+
+# WalletConnect Project ID (get from https://cloud.walletconnect.com/)
+NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID=your_wallet_connect_project_id
+
+# Base Sepolia RPC URL
+NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
+
+# Pinata for IPFS
+NEXT_PUBLIC_PINATA_JWT=your_pinata_jwt_token
+NEXT_PUBLIC_PINATA_GATEWAY_URL=your_pinata_gateway_url
+```
+
+### 4. Start Local Blockchain (for Local Development)
+
+In a new terminal, start the Hardhat local node:
+
 ```bash
 cd contract
 npx hardhat node
 ```
 
-**Expected output:**
-```
-Started HTTP and WebSocket JSON-RPC server at http://127.0.0.1:8545/
+This will:
 
-Accounts
-========
-Account #0: 0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266 (10000 ETH)
-Private Key: 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+- Start a local blockchain on `http://127.0.0.1:8545`
+- Create 20 test accounts with 10,000 ETH each
+- Display the account addresses and private keys
 
-Account #1: 0x70997970c51812dc3a010c7d01b50e0d17dc79c8 (10000 ETH)
-...
-```
+### 5. Deploy Smart Contracts
 
-### 4. **Deploy Smart Contract**
+#### For Local Development:
 
-Open a **new terminal** and run:
 ```bash
 cd contract
-npx hardhat ignition deploy ignition/modules/CredentialRegistry.ts --network localhost
-```
 
-**Expected output:**
-```
-✔ Confirm deploy to network localhost (31337)? … yes
-Hardhat Ignition 🚀
-
-Deploying [ CredentialRegistry ]
-
-Batch #1
-  Executed CredentialRegistry#CredentialRegistry
-
-[ CredentialRegistry ] successfully deployed 🚀
-
-Deployed Addresses
-
-CredentialRegistry#CredentialRegistry - 0x5FbDB2315678afecb367f032d93F642f64180aa3
-```
-
-### 5. **Configure Frontend Environment**
-
-Copy the **Contract Address** from the deployment output and create environment file:
-
-```bash
-cd ../frontend
-cp .env.example .env.local
-```
-
-Edit `.env.local`:
-```env
-NEXT_PUBLIC_CONTRACT_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3
-NEXT_PUBLIC_IPFS_GATEWAY=https://gateway.pinata.cloud/ipfs/
-PINATA_JWT=your_pinata_jwt_token
-```
-
-### 6. **Start Frontend Application**
-
-```bash
-cd frontend
-npm run dev
-```
-
-The application will be available at: **http://localhost:3000**
-
-### 7. **Configure MetaMask**
-
-1. **Add Local Network**:
-   - Network Name: `Localhost 8545`
-   - RPC URL: `http://127.0.0.1:8545`
-   - Chain ID: `31337`
-   - Currency Symbol: `ETH`
-
-2. **Import Admin Account**:
-   - Private Key: `0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80`
-   - This account has admin privileges in the system
-
-## 🧪 Running Tests
-
-### **Run All Tests**
-```bash
-cd contract
-npx hardhat test
-```
-
-### **Run Specific Test Files**
-```bash
-# Institution management tests
-npx hardhat test test/institution-lists.ts
-
-# Credential issuance tests  
-npx hardhat test test/issue-cred.ts
-
-# Application management tests
-npx hardhat test test/get-application.ts
-
-# Comprehensive auth tests
-npx hardhat test test/auth.ts
-
-# Verification tests
-npx hardhat test test/verify-application.ts
-
-# Credential verification tests
-npx hardhat test test/verify-cred.ts
-
-# Student role tests
-npx hardhat test test/student-role.ts
-```
-
-### **Run Tests with Different Environments**
-```bash
-# Node.js test runner
-npm run test:node
-
-# Solidity test runner  
-npm run test:sol
-
-# Default test runner
-npm run test
-```
-
-### **Test Coverage Summary**
-
-The project has **100% function coverage** across all smart contract functions:
-
-- ✅ **23/23 Functions Covered**
-- ✅ **Institution Management** - Registration, approval, rejection
-- ✅ **Credential Operations** - Issuance, verification, revocation
-- ✅ **Application Workflow** - Submission, verification, tracking
-- ✅ **Access Control** - Role-based permissions
-- ✅ **View Functions** - Data retrieval and validation
-
-## 📁 Project Structure
-
-```
-educhain/
-├── contract/                        # Smart contract code
-│   ├── contracts/
-│   │   └── CredentialRegistry.sol   # Main smart contract
-│   ├── test/                        # Comprehensive test suite
-│   │   ├── auth.ts                  # Authentication & authorization tests
-│   │   ├── get-application.ts       # Application retrieval tests
-│   │   ├── institution-lists.ts     # Institution management tests
-│   │   ├── issue-cred.ts           # Credential issuance tests
-│   │   ├── student-role.ts         # Student role tests
-│   │   ├── verify-application.ts   # Application verification tests
-│   │   └── verify-cred.ts          # Credential verification tests
-│   ├── ignition/
-│   │   └── modules/
-│   │       └── CredentialRegistry.ts # Deployment script
-│   ├── hardhat.config.ts           # Hardhat configuration
-│   └── package.json                # Contract dependencies
-├── frontend/                        # React frontend application
-│   ├── src/
-│   │   ├── app/                     # Next.js app directory
-│   │   │   ├── admin/              # Admin dashboard
-│   │   │   ├── institution/        # Institution portal
-│   │   │   ├── register/           # Registration pages
-│   │   │   ├── student/            # Student interface
-│   │   │   └── verify/             # Verification pages
-│   │   ├── components/             # Reusable UI components
-│   │   │   ├── layout/             # Layout components
-│   │   │   ├── navigation/         # Navigation components
-│   │   │   ├── ui/                 # Base UI components
-│   │   │   └── wallet/             # Wallet components
-│   │   ├── hooks/                  # Custom React hooks
-│   │   ├── lib/                    # Utility libraries
-│   │   ├── mock/                   # Mock data
-│   │   └── types/                  # TypeScript definitions
-│   ├── public/                     # Static assets
-│   └── package.json                # Frontend dependencies
-└── README.md                       # Project documentation
-```
-
-## 🎯 Usage Guide
-
-### **For Administrators**
-1. Navigate to `/admin`
-2. Connect with admin wallet (private key provided above)
-3. **Approve/Reject Institutions**: Review pending institution applications
-4. **Manage System**: Monitor overall system health
-
-### **For Institutions**
-1. Navigate to `/institution`
-2. **Register Institution**: Submit verification request with IPFS document
-3. **Issue Credentials**: Create blockchain-based credentials for students
-4. **Manage Credentials**: View issued credentials and revoke if necessary
-
-### **For Employers**
-1. Navigate to `/register` to register as employer
-2. **Register as Employer**: Submit registration with company information
-3. **Review Applications**: Evaluate student applications with credentials
-4. **Verify Credentials**: Validate authenticity of submitted credentials
-
-### **For Students**
-1. Navigate to `/student`
-2. **View Credentials**: See all issued credentials
-3. **Submit Applications**: Apply to employers with credential portfolio
-4. **Track Applications**: Monitor application status and responses
-
-## 🔧 Development
-
-### **Smart Contract Development**
-
-**Compile Contracts:**
-```bash
-cd contract
+# Compile contracts
 npx hardhat compile
+
+# Deploy to local network
+npx hardhat ignition deploy ignition/modules/CredentialRegistry.ts --network localhost
 ```
 
-**Deploy to Different Networks:**
-```bash
-# Local deployment
-npx hardhat ignition deploy ignition/modules/CredentialRegistry.ts --network localhost
+**⚠️ Important for Local Development**: When using the local Hardhat node, remember to import one of the generated private keys into your wallet (MetaMask) to interact with the deployed contracts. The Hardhat node will display 20 test accounts with their private keys when it starts.
 
-# Testnet deployment (configure network in hardhat.config.ts)
+#### For Base Sepolia:
+
+```bash
+cd contract
+
+# Set your private key (using hardhat-keystore)
+npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+
+# Deploy to Base Sepolia
 npx hardhat ignition deploy ignition/modules/CredentialRegistry.ts --network sepolia
 ```
 
-**Verify Contract:**
-```bash
-npx hardhat verify --network sepolia DEPLOYED_CONTRACT_ADDRESS
+Save the deployed contract address from the output!
+
+### 6. Update Frontend Configuration
+
+Update the contract address in your frontend configuration:
+
+```typescript
+// frontend/src/constants/index.ts
+export const CONTRACT_ADDRESS = "0xYourDeployedContractAddress";
 ```
 
-### **Frontend Development**
+### 7. Start the Frontend
 
-**Development Server:**
 ```bash
 cd frontend
 npm run dev
 ```
 
-**Build for Production:**
+The application will be available at `http://localhost:3000`.
+
+## 🧪 Testing
+
+### Smart Contract Tests
+
 ```bash
-npm run build
-npm start
+cd contract
+
+# Run all tests
+npm test
+
+# Run specific test suites
+npx hardhat test nodejs  # Node.js tests
+npx hardhat test sol     # Solidity tests
 ```
 
-**Linting:**
+### Frontend Development
+
 ```bash
+cd frontend
+
+# Start development server
+npm run dev
+
+# Build for production
+npm run build
+
+# Start production server
+npm start
+
+# Lint code
 npm run lint
 ```
 
-**Formatting:**
+## 🌐 Network Configuration
+
+### Local Development
+
+- **Network**: Hardhat Local Node
+- **RPC URL**: `http://127.0.0.1:8545`
+- **Chain ID**: `31337`
+
+### Base Sepolia Testnet
+
+- **Network**: Base Sepolia
+- **RPC URL**: `https://sepolia.base.org`
+- **Chain ID**: `84532`
+- **Block Explorer**: `https://sepolia.basescan.org`
+
+## 📖 User Roles & Workflows
+
+### Admin Workflow
+
+1. Connect wallet with admin privileges
+2. Review pending institution applications
+3. Approve or reject institutions
+4. Monitor system activity
+
+### Institution Workflow
+
+1. Submit application for verification with metadata
+2. Wait for admin approval
+3. Once approved, issue credentials to students
+4. Manage issued credentials (view/revoke)
+
+### Student Workflow
+
+1. Receive credentials from institutions
+2. View credential portfolio
+3. Apply to employers with selected credentials
+4. Track application status
+
+### Employer Workflow
+
+1. Register as an employer
+2. Receive applications from students
+3. Verify credentials authentically
+4. Accept or reject applications
+
+## 🔧 Advanced Configuration
+
+### Custom RPC Endpoints
+
+To use custom RPC endpoints, update the configuration files:
+
+**Hardhat Config** (`contract/hardhat.config.ts`):
+
+```typescript
+networks: {
+  sepolia: {
+    url: "https://your-custom-rpc-url",
+    accounts: [configVariable("SEPOLIA_PRIVATE_KEY")],
+  },
+}
+```
+
+**Frontend Config** (`frontend/src/lib/wagmi.ts`):
+
+```typescript
+transports: {
+  [baseSepolia.id]: http('https://your-custom-rpc-url'),
+}
+```
+
+### IPFS Configuration
+
+The application uses Pinata for IPFS storage. To configure:
+
+1. Create a Pinata account at https://pinata.cloud
+2. Generate API keys
+3. Update environment variables
+4. Update the Pinata configuration in `frontend/src/lib/pinata.ts`
+
+## 🚨 Troubleshooting
+
+### Common Issues
+
+**1. Contract deployment fails:**
+
+- Ensure you have sufficient ETH for gas fees
+- Verify RPC URL is correct
+- Check private key format
+
+**2. Frontend can't connect to contracts:**
+
+- Verify contract address is correct
+- Ensure you're connected to the right network
+- Check if MetaMask is connected
+
+**3. IPFS uploads fail:**
+
+- Verify Pinata JWT token
+- Check network connectivity
+- Ensure file size limits
+
+**4. Wallet connection issues:**
+
+- Verify WalletConnect Project ID
+- Clear browser cache
+- Try different wallet providers
+
+### Reset Local Environment
+
+To completely reset your local development environment:
+
 ```bash
+# Stop all running processes
+# Clear Hardhat cache
+cd contract
+rm -rf cache artifacts
+
+# Restart local node
+npx hardhat node
+
+# Redeploy contracts
+npx hardhat ignition deploy ignition/modules/CredentialRegistry.ts --network localhost
+```
+
+## 📝 Scripts & Commands
+
+### Contract Scripts
+
+```bash
+# Compile contracts
+npm run compile
+
+# Run tests
+npm run test
+
+# Run specific test types
+npm run test:node  # Node.js tests
+npm run test:sol   # Solidity tests
+```
+
+### Frontend Scripts
+
+```bash
+# Development
+npm run dev
+
+# Production build
+npm run build
+npm run start
+
+# Code quality
+npm run lint
 npm run format
 ```
 
-## 🔍 Smart Contract Functions
+## 🔗 Resources
 
-### **Institution Management**
-- `submitInstitutionForVerification(cid)` - Submit institution for admin approval
-- `approveInstitution(address)` - Admin approves pending institution
-- `rejectInstitution(address)` - Admin rejects institution
-- `getPendingInstitutions()` - Get list of pending institutions
-- `getVerifiedInstitutions()` - Get list of approved institutions
+- [Hardhat Documentation](https://hardhat.org/docs)
+- [Next.js Documentation](https://nextjs.org/docs)
+- [Wagmi Documentation](https://wagmi.sh)
+- [ConnectKit Documentation](https://docs.family.co/connectkit)
+- [Base Network Documentation](https://docs.base.org)
+- [Pinata IPFS Documentation](https://docs.pinata.cloud)
 
-### **Credential Operations**
-- `issueCredential(recipient, cid)` - Issue single credential
-- `batchIssueCredentials(recipients[], cids[])` - Issue multiple credentials
-- `revokeCredential(credHash)` - Revoke existing credential
-- `verifyCredential(credHash)` - Check credential validity
-- `batchVerifyCredentials(credHashes[])` - Verify multiple credentials
-- `getCredential(credHash)` - Get credential details
+---
 
-### **Application Management**
-- `submitApplication(employer, name, credIds[], cid)` - Submit student application
-- `verifyApplication(appId)` - Employer verifies application
-- `refuteApplication(appId)` - Employer refutes application
-- `getPendingApplications()` - Get employer's pending applications
-- `getVerifiedApplications()` - Get employer's approved applications
-- `getRefutedApplications()` - Get employer's rejected applications
-- `getStudentApplications()` - Get student's applications
-
-### **Utility Functions**
-- `registerEmployer(cid)` - Register as employer
-- `getRole(address)` - Get user's role
-- `getEmployers()` - Get list of registered employers
-- `getEmployerInfo(address)` - Get employer information
-- `getStudentCredentials()` - Get student's credentials
-- `getInstitutionCredentials()` - Get institution's issued credentials
-
-## 🔐 Security Considerations
-
-- **Role-Based Access Control**: Functions restricted by user roles
-- **Input Validation**: All inputs validated for security
-- **Event Logging**: Important actions logged as events
-- **Credential Integrity**: Immutable records on blockchain
-- **IPFS Security**: Documents stored on decentralized network
-- **Access Modifiers**: Proper function access control with modifiers
-
-## 🐛 Troubleshooting
-
-### **Common Issues**
-
-**MetaMask Connection Issues:**
-- Ensure you're on the correct network (localhost:8545)
-- Check that the contract address is correct in `.env.local`
-- Reset MetaMask account if needed
-
-**Contract Deployment Fails:**
-- Make sure Hardhat node is running
-- Check that you have sufficient ETH in the deploying account
-- Verify network configuration in `hardhat.config.ts`
-
-**Frontend Build Issues:**
-- Clear Next.js cache: `rm -rf .next`
-- Reinstall dependencies: `rm -rf node_modules && npm install`
-- Check environment variables in `.env.local`
-
-**Test Failures:**
-- Ensure you're using the correct Node.js version (18+)
-- Run `npx hardhat clean` and recompile
-- Check for proper test setup and mock data
-
-### **Development Workflow**
-- Follow TypeScript and Solidity best practices
-- Write comprehensive tests for new features
-- Update documentation for any API changes
-- Ensure all tests pass before submitting PR
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- **OpenZeppelin** - Smart contract security patterns
-- **Hardhat** - Development framework
-- **Viem & Wagmi** - Ethereum integration
-- **Next.js** - React framework
-- **IPFS/Pinata** - Decentralized storage
-- **Radix UI** - Accessible UI components
-
-**Built with ❤️ by the EduChain Team**
-
-*Empowering education through blockchain technology* 🚀
+**Happy Building! 🚀**
